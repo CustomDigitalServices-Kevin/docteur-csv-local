@@ -50,8 +50,9 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
   emojis. Un « à » dont l'espace insécable a été remplacé par une espace simple est perdu.
 - Un ancien fichier DOS (CP850) ou Mac (Mac Roman) n'est pas reconnu : si les accents sont faux dans
   l'aperçu, choisissez son encodage.
-- Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres :
-  choisissez Texte. Un nombre de plus de 15 chiffres reste en texte.
+- Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres,
+  et la conversion des nombres change aussi 1.10 en 1,10 dans le CSV : choisissez Texte. Un nombre de plus
+  de 15 chiffres reste en texte.
 
 ### Installation
 
@@ -98,8 +99,8 @@ the interface language is stored, in `localStorage`.
   a plain space is lost.
 - An old DOS (CP850) or Mac (Mac Roman) file is not recognised: if the accents are wrong in the preview,
   choose its encoding.
-- Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers: choose Text. A
-  number of more than 15 digits stays as text.
+- Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers, and the conversion
+  of numbers also turns 1.10 into 1,10 in the CSV: choose Text. A number of more than 15 digits stays as text.
 
 ### Installation
 

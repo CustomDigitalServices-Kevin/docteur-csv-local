@@ -92,6 +92,13 @@ it("converts decimals only where the reading is certain and outside identifiers"
   expect(kept.count).toBe(0);
 });
 
+it("leaves a column of versions alone once it is set to text", () => {
+  const rows = table(["Version"], ["1.1"], ["1.10"]);
+  const convert = (types: Parameters<typeof describeColumns>[2]) =>
+    convertDecimals(rows, describeColumns(rows, true, types), true, "comma").count;
+  expect([convert({}), convert({ 0: "text" })]).toEqual([2, 0]);
+});
+
 it("guesses a heading from its content", () => {
   expect(guessHeader(table(["Nom", "Montant"], ["Anne", "12"]))).toBe(true);
   expect(guessHeader(table(["Anne", "12"], ["Paul", "13"]))).toBe(false);

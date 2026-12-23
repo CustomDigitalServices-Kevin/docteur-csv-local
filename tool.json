@@ -1,0 +1,9 @@
+{
+  "slug": "docteur-csv",
+  "repo": "docteur-csv-local",
+  "port": 4182,
+  "name": {
+    "fr": "Docteur CSV",
+    "en": "CSV Doctor"
+  }
+}

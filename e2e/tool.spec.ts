@@ -84,6 +84,9 @@ for (const language of ["fr", "en"] as const) {
     await expect(page.getByTestId("summary")).toHaveText(
       summary.replace("{fixed}", "7").replace("{decide}", "0").replace("{check}", "1"),
     );
+    // 11 records become 10 rows: the joined line break moves inside a cell.
+    await expect(page.getByTestId("finding-lineEndings")).toContainText("CRLF × 10");
+    await expect(page.getByTestId("finding-lineEndings")).toContainText("LF × 2");
     await accessible(page);
     await fits(page);
     await page.screenshot({
@@ -135,10 +138,15 @@ test("switches a correction off and shows its effect", async ({ page }) => {
 
 test("writes the CSV with another separator, with and without formula protection", async ({
   page,
-}) => {
+}, info) => {
   await openApp(page);
   await load(page, "formules.csv", "Nom;Note\nA;=1+1\n");
-  await expect(page.getByTestId("protected")).toContainText("1");
+  await expect(page.getByTestId("protected")).toContainText("'=1+1");
+  await accessible(page);
+  await page
+    .getByTestId("protected")
+    .locator("..")
+    .screenshot({ path: `test-results/shots/protect-${info.project.name}.png` });
   await page.getByTestId("csv-separator").selectOption("\t");
   expect((await download(page, "csv")).bytes.toString()).toBe("\ufeffNom\tNote\r\nA\t'=1+1\r\n");
   await page.getByTestId("protect").uncheck();

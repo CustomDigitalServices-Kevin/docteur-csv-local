@@ -4,6 +4,7 @@ import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
 import type { Doctor } from "../ui/useDoctor";
 import type { Report } from "../workers/protocol";
+import { Examples } from "./Examples";
 import { SeparatorSelect } from "./SeparatorSelect";
 
 function CsvExport({ doctor, report }: { doctor: Doctor; report: Report }) {
@@ -11,6 +12,7 @@ function CsvExport({ doctor, report }: { doctor: Doctor; report: Report }) {
   const [chosen, choose] = useState<Separator | null>(null);
   const [protect, setProtect] = useState(true);
   const separator = chosen ?? report.separator;
+  const formulas = report.protectedCells;
   return (
     <div>
       <h3>{t.exports.csv}</h3>
@@ -32,10 +34,11 @@ function CsvExport({ doctor, report }: { doctor: Doctor; report: Report }) {
         />
         {t.exports.protect}
       </label>
-      {protect && report.protectedCells > 0 && (
-        <p data-testid="protected">
-          {fill(t.exports.protected, { n: String(report.protectedCells) })}
-        </p>
+      {protect && formulas.count > 0 && (
+        <div data-testid="protected">
+          <p>{fill(t.exports.protected, { n: String(formulas.count) })}</p>
+          <Examples examples={formulas.examples} headings={[t.before, t.after]} />
+        </div>
       )}
       <button
         data-testid="export-csv"

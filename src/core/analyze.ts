@@ -194,14 +194,19 @@ function normalizeBreaks(rows: Row[]) {
   );
 }
 
-function inspectCells(rows: Row[], header: boolean) {
+function inspectCells(rows: Row[], header: boolean, columns: Column[]) {
   const codes = none();
   const numberCells = { comma: 0, point: 0, ambiguous: 0 };
   for (const { line, fields } of header ? rows.slice(1) : rows) {
-    for (const text of fields) {
+    for (const [index, text] of fields.entries()) {
       if (!text) continue;
       const reading = readNumber(text);
-      if (reading && reading !== "integer") numberCells[reading]++;
+      if (reading && reading !== "integer") {
+        // The rest of the column, or of the file, can settle a cell such as "1,234".
+        const format = columns[index]?.numbers;
+        const settled = format === "comma" || format === "point" ? format : "ambiguous";
+        numberCells[reading === "ambiguous" ? settled : reading]++;
+      }
       if (!damageReason(text)) continue;
       const example: Example = { line, before: excelReading(text), after: text };
       // "+12" and "012" lose a character, twelve digits turn into an exponent.
@@ -237,7 +242,7 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
   const columns = describeColumns(source, header, settings.types);
   const converted =
     settings.decimal === "keep" ? null : convertDecimals(source, columns, header, settings.decimal);
-  const { codes, numberCells } = inspectCells(source, header);
+  const { codes, numberCells } = inspectCells(source, header, columns);
   return {
     text,
     separator,

@@ -1,5 +1,5 @@
 import { type Analysis, analyze, excerpt } from "../core/analyze";
-import { countProtected, csvLine, exportCsv } from "../core/export/csv";
+import { protectedCells, csvLine, exportCsv } from "../core/export/csv";
 import { exportXlsx } from "../core/export/xlsx";
 import { limits } from "../core/limits";
 import { defaultSettings, DoctorError, type Settings } from "../core/model";
@@ -59,6 +59,7 @@ function report(size: number, decoded: Decoded, analysis: Analysis, settings: Se
   const { separator, separated, sepLine, width, header, findings, columns } = analysis;
   const { recordEols, innerEols, numberCells, irregular, records, rows, text } = analysis;
   const first = records.find(({ fields }) => fields.length === width) ?? records[0];
+  const formulas = protectedCells(rows);
   const short = irregular.filter(({ kind }) => kind === "short").length;
   return {
     settings,
@@ -72,6 +73,7 @@ function report(size: number, decoded: Decoded, analysis: Analysis, settings: Se
     columns: columns.slice(0, shownColumns),
     columnCount: columns.length,
     rowCount: rows.length,
+    joined: records.length - rows.length,
     joinable: irregular.filter(({ joinable }) => joinable).length,
     undecided: countUndecided(analysis, settings),
     irregular: irregularPage(analysis, settings, 0),
@@ -83,7 +85,14 @@ function report(size: number, decoded: Decoded, analysis: Analysis, settings: Se
       line,
       fields: fields.slice(0, shownColumns).map((field) => excerpt(field, 0, 200)),
     })),
-    protectedCells: countProtected(rows),
+    protectedCells: {
+      count: formulas.count,
+      examples: formulas.examples.map(({ line, before, after }) => ({
+        line,
+        before: excerpt(before),
+        after: excerpt(after),
+      })),
+    },
   };
 }
 
@@ -98,12 +107,28 @@ function failure(error: unknown): Reply {
   return { type: "error", code: unreadable ? "changed" : "internal", details: [] };
 }
 
+interface Current {
+  analysis: Analysis;
+  settings: Settings;
+}
+
+function save(name: string, { analysis, settings }: Current, { output, suffix }: Export): Reply {
+  const { rows, source, columns, header } = analysis;
+  const part =
+    output.format === "csv"
+      ? exportCsv(rows, { ...output, normalize: settings.lineEndings })
+      : exportXlsx({ rows, source, columns, header, sheet: output.sheet });
+  const data = new Blob([part], { type: mime[output.format] });
+  const stem = name.replace(/\.[^.]+$/, "");
+  return { type: "download", name: stem + suffix + "." + output.format, data };
+}
+
 /** State of one open file. Requests are handled one after the other. */
 export function createSession(reply: (response: Response) => void) {
   let name = "";
   let bytes = new Uint8Array();
   let decoded: { forced: Settings["encoding"]; result: Decoded } | null = null;
-  let current: { analysis: Analysis; settings: Settings } | null = null;
+  let current: Current | null = null;
 
   function diagnose(settings: Settings): Reply {
     current = null;
@@ -112,21 +137,6 @@ export function createSession(reply: (response: Response) => void) {
     const analysis = analyze(decoded.result, settings);
     current = { analysis, settings };
     return { type: "report", report: report(bytes.length, decoded.result, analysis, settings) };
-  }
-
-  function save({ output, suffix }: Export): Reply {
-    if (!current) throw new DoctorError("empty");
-    const { rows, source, columns, header } = current.analysis;
-    const part =
-      output.format === "csv"
-        ? exportCsv(rows, { ...output, normalize: current.settings.lineEndings })
-        : exportXlsx({ rows, source, columns, header, sheet: output.sheet });
-    const data = new Blob([part], { type: mime[output.format] });
-    return {
-      type: "download",
-      name: name.replace(/\.[^.]+$/, "") + suffix + "." + output.format,
-      data,
-    };
   }
 
   async function handle(request: Request): Promise<Reply> {
@@ -141,8 +151,8 @@ export function createSession(reply: (response: Response) => void) {
       return diagnose(request.settings);
     }
     if (request.type === "diagnose") return diagnose(request.settings);
-    if (request.type === "export") return save(request);
     if (!current) throw new DoctorError("empty");
+    if (request.type === "export") return save(name, current, request);
     const { analysis, settings } = current;
     return { type: "irregular", irregular: irregularPage(analysis, settings, request.page) };
   }

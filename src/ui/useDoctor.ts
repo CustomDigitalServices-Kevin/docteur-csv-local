@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
 import Doctor from "../workers/doctor.worker?worker&inline";
 import { changeSettings, defaultSettings, type ErrorCode, type Settings } from "../core/model";
 import type { CsvRequest, Report, Request, Response, XlsxRequest } from "../workers/protocol";
@@ -49,8 +49,8 @@ function receive(view: View, data: Response, busy: boolean, diagnosed: boolean):
   }
 }
 
-export function useDoctor() {
-  const [view, update] = useState<View>(initial);
+/** Start the worker for the life of the component and route its answers to the view. */
+function useWorker(update: Dispatch<SetStateAction<View>>) {
   const worker = useRef<Worker | null>(null);
   const last = useRef(0);
   const lastDiagnosis = useRef(0);
@@ -76,13 +76,22 @@ export function useDoctor() {
       worker.current = null;
       current.terminate();
     };
-  }, []);
+  }, [update]);
 
-  function send(body: Body<Request>, change: Partial<View>) {
+  return (body: Body<Request>) => {
     last.current++;
     if (body.type === "open" || body.type === "diagnose") lastDiagnosis.current = last.current;
-    update((old) => ({ ...old, busy: true, saved: null, ...change }));
     worker.current?.postMessage({ ...body, id: last.current });
+  };
+}
+
+export function useDoctor() {
+  const [view, update] = useState<View>(initial);
+  const post = useWorker(update);
+
+  function send(body: Body<Request>, change: Partial<View>) {
+    update((old) => ({ ...old, busy: true, saved: null, ...change }));
+    post(body);
   }
 
   return {

@@ -2,7 +2,7 @@ import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
 import type { Report } from "../workers/protocol";
 
-export function Preview({ report }: { report: Report }) {
+function PreviewTable({ report }: { report: Report }) {
   const { t, language } = useLocale();
   const { preview, header, rowCount } = report;
   const width = preview.reduce((most, { fields }) => Math.max(most, fields.length), 0);
@@ -18,39 +18,46 @@ export function Preview({ report }: { report: Report }) {
       </td>
     ));
   return (
+    <table data-testid="preview">
+      <caption>
+        {fill(t.preview.caption, {
+          shown: body.length.toLocaleString(language),
+          total: total.toLocaleString(language),
+        })}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" className="number">
+            {t.line}
+          </th>
+          {Array.from({ length: width }, (_, index) => (
+            <th scope="col" key={index}>
+              {name(index)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {body.map(({ line, fields }) => (
+          <tr key={line}>
+            <th scope="row" className="number" data-label={t.line}>
+              {line}
+            </th>
+            {cells(fields)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function Preview({ report }: { report: Report }) {
+  const { t } = useLocale();
+  return (
     <section>
       <h2 id="preview">{t.preview.title}</h2>
       <div className="scroll preview" tabIndex={0} role="region" aria-labelledby="preview">
-        <table data-testid="preview">
-          <caption>
-            {fill(t.preview.caption, {
-              shown: body.length.toLocaleString(language),
-              total: total.toLocaleString(language),
-            })}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" className="number">
-                {t.line}
-              </th>
-              {Array.from({ length: width }, (_, index) => (
-                <th scope="col" key={index}>
-                  {name(index)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {body.map(({ line, fields }) => (
-              <tr key={line}>
-                <th scope="row" className="number" data-label={t.line}>
-                  {line}
-                </th>
-                {cells(fields)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <PreviewTable report={report} />
       </div>
     </section>
   );

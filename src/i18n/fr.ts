@@ -16,6 +16,7 @@ export const fr = {
   before: "Avant",
   after: "Après",
   line: "Ligne",
+  removed: "(ligne retirée)",
   more: "Autres lignes concernées : {n}",
   moreCells: "Autres cellules concernées : {n}",
   reading: {
@@ -82,19 +83,21 @@ export const fr = {
       "Dans une cellule entre guillemets, un guillemet doit être écrit deux fois. Sans correction, la cellule se referme au premier guillemet.",
     undoubledToggle: "Doubler ces guillemets",
     eol: "Fins de ligne mélangées",
-    eolHelp: "Entre les lignes : {records}. Dans les cellules : {inner}.",
+    eolHelp: "Certains logiciels coupent mal un fichier qui mélange plusieurs fins de ligne.",
+    eolRecords: "Entre les lignes",
+    eolInner: "Dans les cellules",
     eolToggle: "Uniformiser : CRLF entre les lignes, LF dans les cellules",
     irregular: "Lignes irrégulières",
     codes: "Codes qu'Excel abîmerait",
     codesHelp:
-      "À l'ouverture d'un CSV, Excel retire les zéros de tête, affiche les nombres d'au moins 12 chiffres avec un exposant et ne garde que 15 chiffres. Un CSV ne peut pas l'empêcher : téléchargez le classeur XLSX, où ces codes sont stockés en texte.",
+      "À l'ouverture d'un CSV, Excel, par défaut, retire les zéros de tête, affiche les nombres d'au moins 12 chiffres avec un exposant et ne garde que 15 chiffres. Un CSV ne peut pas l'empêcher : téléchargez le classeur XLSX, où ces codes sont stockés en texte.",
     codesBefore: "Lu par Excel",
     codesAfter: "Dans le classeur",
     decimals: "Nombres régionaux",
     decimalsHelp:
       "Cellules avec virgule décimale : {comma}. Avec point décimal : {point}. De lecture incertaine : {ambiguous}.",
     ambiguousHelp:
-      "« 1,234 » vaut 1,234 en français et 1234 en anglais. Une cellule incertaine n'est jamais convertie.",
+      "« 1,234 » vaut 1,234 en français et 1234 en anglais. Le reste de la colonne ou du fichier ne permet pas de trancher : ces cellules ne sont pas converties.",
     decimalsSelect: "Écriture des nombres dans la copie CSV",
     keep: "Laisser tel quel",
     comma: "Virgule décimale (Excel en français)",

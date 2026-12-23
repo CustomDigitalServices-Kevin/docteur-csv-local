@@ -16,10 +16,39 @@ function Illustration() {
   );
 }
 
+function Browse({ doctor }: { doctor: Doctor }) {
+  const { t } = useLocale();
+  const input = useRef<HTMLInputElement>(null);
+  const { file, open } = doctor;
+  return (
+    <>
+      <input
+        type="file"
+        ref={input}
+        hidden
+        data-testid="file"
+        accept=".csv,.txt,.tsv,.tab"
+        aria-label={t.browse}
+        onChange={(event) => {
+          const next = event.target.files?.[0];
+          if (next) open(next);
+          event.target.value = "";
+        }}
+      />
+      <button
+        className={file ? "" : "primary"}
+        data-testid="browse"
+        onClick={() => input.current?.click()}
+      >
+        {file ? t.newFile : t.browse}
+      </button>
+    </>
+  );
+}
+
 export function Upload({ doctor }: { doctor: Doctor }) {
   const { t, language } = useLocale();
   const [drag, setDrag] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
   const { file, open } = doctor;
   return (
     <section
@@ -43,26 +72,7 @@ export function Upload({ doctor }: { doctor: Doctor }) {
         <h2 data-testid="file-name">{file ? file.name : t.drop}</h2>
         {!file && <p>{t.formats}</p>}
       </div>
-      <input
-        type="file"
-        ref={input}
-        hidden
-        data-testid="file"
-        accept=".csv,.txt,.tsv,.tab"
-        aria-label={t.browse}
-        onChange={(event) => {
-          const next = event.target.files?.[0];
-          if (next) open(next);
-          event.target.value = "";
-        }}
-      />
-      <button
-        className={file ? "" : "primary"}
-        data-testid="browse"
-        onClick={() => input.current?.click()}
-      >
-        {file ? t.newFile : t.browse}
-      </button>
+      <Browse doctor={doctor} />
       {!file && (
         <button
           className="link"

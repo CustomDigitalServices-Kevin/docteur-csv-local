@@ -18,6 +18,7 @@ export const en: Dictionary<typeof fr> = {
   before: "Before",
   after: "After",
   line: "Line",
+  removed: "(line removed)",
   more: "Other lines affected: {n}",
   moreCells: "Other cells affected: {n}",
   reading: {
@@ -83,19 +84,21 @@ export const en: Dictionary<typeof fr> = {
       "Inside a quoted cell, a quote must be written twice. Without the fix, the cell closes at the first quote.",
     undoubledToggle: "Double these quotes",
     eol: "Mixed line endings",
-    eolHelp: "Between lines: {records}. Inside cells: {inner}.",
+    eolHelp: "Some programs split a file badly when it mixes several line endings.",
+    eolRecords: "Between lines",
+    eolInner: "Inside cells",
     eolToggle: "Make uniform: CRLF between lines, LF inside cells",
     irregular: "Irregular lines",
     codes: "Codes Excel would damage",
     codesHelp:
-      "When Excel opens a CSV, it drops leading zeros, shows numbers of 12 digits or more with an exponent and keeps only 15 digits. A CSV cannot prevent it: download the XLSX workbook, where these codes are stored as text.",
+      "When Excel opens a CSV, by default it drops leading zeros, shows numbers of 12 digits or more with an exponent and keeps only 15 digits. A CSV cannot prevent it: download the XLSX workbook, where these codes are stored as text.",
     codesBefore: "Read by Excel",
     codesAfter: "In the workbook",
     decimals: "Regional numbers",
     decimalsHelp:
       "Cells with a decimal comma: {comma}. With a decimal point: {point}. Of uncertain reading: {ambiguous}.",
     ambiguousHelp:
-      "“1,234” is 1.234 in French and 1234 in English. An uncertain cell is never converted.",
+      "“1,234” is 1.234 in French and 1234 in English. The rest of the column or file does not settle it: these cells are not converted.",
     decimalsSelect: "How numbers are written in the CSV copy",
     keep: "Leave as is",
     comma: "Decimal comma (Excel in French)",

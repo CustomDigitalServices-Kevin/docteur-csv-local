@@ -39,7 +39,7 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
   | 100 000 | 8,0 Mo  | 1,4 s      | 0,3 s | 2,7 s | 84 ms                        |
   | 249 000 | 20,0 Mo | 2,9 s      | 0,7 s | 7,6 s | 95 ms                        |
 
-- Un CSV ne porte pas de types : Excel y retire toujours les zéros de tête. Utilisez le XLSX.
+- Un CSV ne porte pas de types : par défaut, Excel y retire les zéros de tête. Utilisez le XLSX.
 - La protection contre les formules ajoute une apostrophe visible. Elle vient du Nettoyeur de tableaux,
   avec la même limite : une formule coupée entre deux cellules voisines n'est pas détectée.
 - Une cellule entre guillemets qui contient un séparateur puis un guillemet non doublé peut être prise
@@ -84,7 +84,7 @@ the interface language is stored, in `localStorage`.
 ### Known limits
 
 - 32 MiB and 2 million cells. The table above gives the timings measured on December 23, 2026.
-- A CSV carries no types: Excel always drops leading zeros from it. Use the XLSX.
+- A CSV carries no types: by default Excel drops leading zeros from it. Use the XLSX.
 - Formula protection adds a visible apostrophe. It comes from the Spreadsheet cleaner, with the same
   limit: a formula split across two neighbouring cells is not detected.
 - A quoted cell that holds a separator followed by an undoubled quote can be taken for a quote that never

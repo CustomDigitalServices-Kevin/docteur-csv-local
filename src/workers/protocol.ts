@@ -2,6 +2,7 @@ import type { Analysis } from "../core/analyze";
 import type {
   Encoding,
   ErrorCode,
+  Finding,
   LongAction,
   Separator,
   Settings,
@@ -67,6 +68,8 @@ export interface Report extends Pick<
   invalidLine: number | null;
   columnCount: number;
   rowCount: number;
+  /** Records absorbed by a joined row: each adds a line break inside a cell. */
+  joined: number;
   short: number;
   long: number;
   joinable: number;
@@ -75,7 +78,7 @@ export interface Report extends Pick<
   irregular: IrregularPage;
   firstLine: { before: string; after: string[] };
   preview: { line: number; fields: string[] }[];
-  protectedCells: number;
+  protectedCells: Finding;
 }
 
 export type Response = { id: number } & (

@@ -97,6 +97,20 @@ it("lists lost characters, blank lines and damaged codes", () => {
   expect(numberCells).toEqual({ comma: 1, point: 1, ambiguous: 1 });
 });
 
+it("counts as uncertain only the numbers that nothing settles, and never converts those", () => {
+  // 1,5 settles the column: 1,234 is 1.234, written with a point on request.
+  const settled = examine("Prix\n1,5\n1,234\n", { decimal: "point" });
+  expect(settled.numberCells).toEqual({ comma: 2, point: 0, ambiguous: 0 });
+  expect(settled.rows.map((row) => row.fields[0])).toEqual(["Prix", "1.5", "1.234"]);
+  const unknown = examine("Prix;Nom\n1,234;A\n", { decimal: "point" });
+  expect(unknown.numberCells).toEqual({ comma: 0, point: 0, ambiguous: 1 });
+  expect(unknown.rows[1]?.fields).toEqual(["1,234", "A"]);
+  // Both marks in one column settle nothing.
+  const both = examine("Prix;Nom\n1,5;A\n2.5;B\n1,234;C\n", { decimal: "point" });
+  expect(both.numberCells).toEqual({ comma: 1, point: 1, ambiguous: 1 });
+  expect(both.rows.map((row) => row.fields[0])).toEqual(["Prix", "1.5", "2.5", "1,234"]);
+});
+
 it("converts decimals only on request", () => {
   const text = "Nom;Prix\nA;1 234,50\nB;2.5\n";
   expect(fields(text)[1]).toEqual(["A", "1 234,50"]);

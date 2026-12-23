@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Eol, Row } from "../model";
-import { countProtected, csvLine, exportCsv, protectText } from "./csv";
+import { csvLine, exportCsv, protectedCells, protectText } from "./csv";
 
 const row = (fields: string[], eol: Eol = "\n"): Row => ({ line: 1, fields, eol });
 const text = (bytes: Uint8Array) => Buffer.from(bytes).toString("utf8");
@@ -45,7 +45,13 @@ it.each([
 
 it("counts and writes the protected cells, headings included", () => {
   const rows = [row(["@name", "b"]), row(["=1+1", "-5"])];
-  expect(countProtected(rows)).toBe(2);
+  expect(protectedCells(rows)).toEqual({
+    count: 2,
+    examples: [
+      { line: 1, before: "@name", after: "'@name" },
+      { line: 1, before: "=1+1", after: "'=1+1" },
+    ],
+  });
   expect(text(exportCsv(rows, { ...plain, protect: true }))).toBe("\ufeff'@name;b\r\n'=1+1;-5\r\n");
   expect(text(exportCsv(rows, plain))).toBe("\ufeff@name;b\r\n=1+1;-5\r\n");
 });

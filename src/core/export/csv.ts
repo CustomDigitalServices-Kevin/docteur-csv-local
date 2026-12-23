@@ -1,4 +1,4 @@
-import type { Row, Separator } from "../model";
+import type { Finding, Row, Separator } from "../model";
 
 // Formula protection taken from Nettoyeur de tableaux local (src/core/export/csv.ts), where the
 // choices are documented and measured in Excel.
@@ -26,12 +26,17 @@ export function protectText(text: string) {
   return safe;
 }
 
-export function countProtected(rows: Row[]) {
-  let count = 0;
-  for (const { fields } of rows) {
-    for (const text of fields) if (protectText(text) !== text) count++;
+export function protectedCells(rows: Row[]): Finding {
+  const finding: Finding = { count: 0, examples: [] };
+  for (const { line, fields } of rows) {
+    for (const before of fields) {
+      const after = protectText(before);
+      if (after === before) continue;
+      finding.count++;
+      if (finding.examples.length < 3) finding.examples.push({ line, before, after });
+    }
   }
-  return count;
+  return finding;
 }
 
 export function quote(text: string, separator: Separator) {

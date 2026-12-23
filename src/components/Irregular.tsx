@@ -68,20 +68,47 @@ function LongChoice(props: ChoiceProps<LongAction> & { names: string[] }) {
   );
 }
 
-function RowItem({
-  item,
-  doctor,
-  names,
-}: {
+interface RowProps {
   item: IrregularItem;
   doctor: Doctor;
   names: string[];
-}) {
+}
+
+function RowChoice({ item, doctor, names }: RowProps) {
   const { t } = useLocale();
   const { line } = item;
+  const { settings, change } = doctor;
   const label = fill(t.irregular.action, { line: String(line) });
   const testId = "row-" + String(line);
-  const { settings, change } = doctor;
+  if (item.kind === "short") {
+    return (
+      <ShortChoice
+        label={label}
+        testId={testId}
+        value={item.action}
+        joinable={item.joinable}
+        onChange={(action) => {
+          change({ shortRows: { ...settings.shortRows, [line]: action } });
+        }}
+      />
+    );
+  }
+  return (
+    <LongChoice
+      label={label}
+      testId={testId}
+      value={item.action}
+      names={names}
+      onChange={(action) => {
+        change({ longRows: { ...settings.longRows, [line]: action } });
+      }}
+    />
+  );
+}
+
+function RowItem({ item, doctor, names }: RowProps) {
+  const { t } = useLocale();
+  const { line } = item;
   return (
     <li>
       <span className="where">
@@ -92,31 +119,11 @@ function RowItem({
         <small>{t.before}</small>
         <del className="code">{visible(item.raw)}</del>
       </span>
-      <span data-testid={testId + "-after"}>
+      <span data-testid={"row-" + String(line) + "-after"}>
         <small>{t.after}</small>
         <ins className="code">{visible(item.after)}</ins>
       </span>
-      {item.kind === "short" ? (
-        <ShortChoice
-          label={label}
-          testId={testId}
-          value={item.action}
-          joinable={item.joinable}
-          onChange={(action) => {
-            change({ shortRows: { ...settings.shortRows, [line]: action } });
-          }}
-        />
-      ) : (
-        <LongChoice
-          label={label}
-          testId={testId}
-          value={item.action}
-          names={names}
-          onChange={(action) => {
-            change({ longRows: { ...settings.longRows, [line]: action } });
-          }}
-        />
-      )}
+      <RowChoice item={item} doctor={doctor} names={names} />
     </li>
   );
 }

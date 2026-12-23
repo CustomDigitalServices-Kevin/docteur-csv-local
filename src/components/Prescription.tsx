@@ -1,33 +1,11 @@
-import type { Example, Settings } from "../core/model";
+import type { Settings } from "../core/model";
 import { useLocale } from "../i18n/context";
-import { fill, visible } from "../i18n/fill";
+import { fill } from "../i18n/fill";
 import type { Report } from "../workers/protocol";
 import type { Doctor } from "../ui/useDoctor";
 import { type Entry, healthyChecks, listEntries } from "./findings";
+import { Examples } from "./Examples";
 import { Irregular } from "./Irregular";
-
-function Examples({ examples, headings }: { examples: Example[]; headings: [string, string] }) {
-  const { t } = useLocale();
-  return (
-    <ul className="examples">
-      {examples.map(({ line, before, after }) => (
-        <li key={String(line) + before}>
-          <span className="where">
-            {t.line} {line}
-          </span>
-          <span>
-            <small>{headings[0]}</small>
-            <del className="code">{visible(before)}</del>
-          </span>
-          <span>
-            <small>{headings[1]}</small>
-            <ins className="code">{visible(after)}</ins>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function DecimalChoice({ doctor }: { doctor: Doctor }) {
   const { t } = useLocale();

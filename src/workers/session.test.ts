@@ -127,7 +127,10 @@ it("FICHE: les codes commençant par zéro restent en texte dans le XLSX et comp
 it("names the copies and protects formulas in the CSV only", async () => {
   const send = start();
   const report = await open(send, "Nom;Note\nA;=1+1\n");
-  expect(report.protectedCells).toBe(1);
+  expect(report.protectedCells).toEqual({
+    count: 1,
+    examples: [{ line: 2, before: "=1+1", after: "'=1+1" }],
+  });
   const copy = await saved(send, csv);
   expect(copy.name).toBe("export mars-repare.csv");
   expect(copy.data.toString()).toContain("A;'=1+1");

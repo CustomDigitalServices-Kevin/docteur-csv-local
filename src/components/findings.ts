@@ -1,7 +1,8 @@
 import type { EolCount } from "../core/analyze";
-import type { Example, Settings } from "../core/model";
+import type { Settings } from "../core/model";
 import type { Messages } from "../i18n/messages";
 import { fill } from "../i18n/fill";
+import type { ShownExample } from "./Examples";
 import type { Report } from "../workers/protocol";
 
 export type State = "fixed" | "decide" | "check" | "off";
@@ -16,7 +17,7 @@ export interface Entry {
   total?: number;
   /** The count is about cells, not lines. */
   cells?: true;
-  examples?: Example[];
+  examples?: ShownExample[];
   headings?: [string, string];
   toggle?: { key: Toggle; label: string };
   decimal?: true;
@@ -90,8 +91,35 @@ function encodingEntries({ report, t }: Input): (Entry | null)[] {
   ];
 }
 
-function structureEntries({ report, t }: Input): (Entry | null)[] {
-  const { findings, settings, sepLine, recordEols, innerEols } = report;
+function eolEntry({ report, t }: Input): Entry | null {
+  const { recordEols, innerEols, settings, rowCount, joined } = report;
+  if (kinds(recordEols) < 2 && kinds(innerEols) < 2) return null;
+  const inner = innerEols.crlf + innerEols.lf + innerEols.cr;
+  const examples = [
+    {
+      line: 0,
+      where: t.findings.eolRecords,
+      before: eols(recordEols),
+      after: "CRLF × " + String(rowCount),
+    },
+  ];
+  if (inner + joined) {
+    const after = "LF × " + String(inner + joined);
+    examples.push({ line: 0, where: t.findings.eolInner, before: eols(innerEols) || "0", after });
+  }
+  return {
+    id: "lineEndings",
+    state: settings.lineEndings ? "fixed" : "off",
+    title: t.findings.eol,
+    help: [t.findings.eolHelp],
+    examples,
+    toggle: { key: "lineEndings", label: t.findings.eolToggle },
+  };
+}
+
+function structureEntries(input: Input): (Entry | null)[] {
+  const { report, t } = input;
+  const { findings, settings, sepLine } = report;
   const state = (key: keyof Settings): State => (settings[key] ? "fixed" : "off");
   const quotes = (["unclosed", "undoubled"] as const).map((key): Entry | null =>
     findings[key].count
@@ -107,8 +135,6 @@ function structureEntries({ report, t }: Input): (Entry | null)[] {
         }
       : null,
   );
-  const mixed = kinds(recordEols) > 1 || kinds(innerEols) > 1;
-  const inner = eols(innerEols) || "0";
   return [
     sepLine
       ? {
@@ -116,81 +142,70 @@ function structureEntries({ report, t }: Input): (Entry | null)[] {
           state: state("sepLine"),
           title: t.findings.sepLine,
           help: [t.findings.sepLineHelp],
+          examples: [{ line: 1, before: "sep=" + sepLine, after: t.removed }],
           toggle: { key: "sepLine", label: t.findings.sepLineToggle },
         }
       : null,
     ...quotes,
-    mixed
-      ? {
-          id: "lineEndings",
-          state: state("lineEndings"),
-          title: t.findings.eol,
-          help: [fill(t.findings.eolHelp, { records: eols(recordEols), inner })],
-          toggle: { key: "lineEndings", label: t.findings.eolToggle },
-        }
-      : null,
+    eolEntry(input),
   ];
 }
 
-function valueEntries({ report, t, language }: Input): (Entry | null)[] {
-  const { findings, settings, numberCells } = report;
-  const { comma, point, ambiguous } = numberCells;
-  const local = ({ before, ...example }: Example) => ({
-    ...example,
-    before: language === "fr" ? before.replace(".", ",") : before,
-  });
+function codesEntry({ report, t, language }: Input): Entry | null {
+  const { count, examples } = report.findings.codes;
+  if (!count) return null;
+  return {
+    id: "codes",
+    state: "check",
+    title: t.findings.codes,
+    help: [t.findings.codesHelp],
+    count: fill(t.rx.cells, { n: String(count) }),
+    total: count,
+    cells: true,
+    examples: examples.map(({ before, ...example }) => ({
+      ...example,
+      before: language === "fr" ? before.replace(".", ",") : before,
+    })),
+    headings: [t.findings.codesBefore, t.findings.codesAfter],
+  };
+}
+
+function decimalsEntry({ report, t }: Input): Entry | null {
+  const { comma, point, ambiguous } = report.numberCells;
+  if (!comma && !point && !ambiguous) return null;
+  const { count, examples } = report.findings.decimals;
   const undecided = (comma > 0 && point > 0) || ambiguous > 0;
   const values = { comma: String(comma), point: String(point), ambiguous: String(ambiguous) };
-  const { decimals, codes, blank } = findings;
-  return [
-    codes.count
-      ? {
-          id: "codes",
-          state: "check",
-          title: t.findings.codes,
-          help: [t.findings.codesHelp],
-          count: fill(t.rx.cells, { n: String(codes.count) }),
-          total: codes.count,
-          cells: true,
-          examples: codes.examples.map(local),
-          headings: [t.findings.codesBefore, t.findings.codesAfter],
-        }
-      : null,
-    comma || point || ambiguous
-      ? {
-          id: "decimals",
-          state: settings.decimal !== "keep" ? "fixed" : undecided ? "decide" : "off",
-          title: t.findings.decimals,
-          help: [
-            fill(t.findings.decimalsHelp, values),
-            ...(ambiguous ? [t.findings.ambiguousHelp] : []),
-          ],
-          decimal: true,
-          ...(decimals.count
-            ? {
-                count: fill(t.rx.cells, { n: String(decimals.count) }),
-                total: decimals.count,
-                cells: true,
-                examples: decimals.examples,
-              }
-            : {}),
-        }
-      : null,
-    blank.count
-      ? {
-          id: "blank",
-          state: "check",
-          title: t.findings.blank,
-          help: [fill(t.findings.blankHelp, { line: String(blank.examples[0]?.line ?? "") })],
-          count: fill(t.rx.count, { n: String(blank.count) }),
-        }
-      : null,
-  ];
+  const help = [fill(t.findings.decimalsHelp, values)];
+  if (ambiguous) help.push(t.findings.ambiguousHelp);
+  return {
+    id: "decimals",
+    state: report.settings.decimal !== "keep" ? "fixed" : undecided ? "decide" : "off",
+    title: t.findings.decimals,
+    help,
+    decimal: true,
+    cells: true,
+    ...(count ? { count: fill(t.rx.cells, { n: String(count) }), total: count, examples } : {}),
+  };
+}
+
+function blankEntry({ report, t }: Input): Entry | null {
+  const { count, examples } = report.findings.blank;
+  if (!count) return null;
+  return {
+    id: "blank",
+    state: "check",
+    title: t.findings.blank,
+    help: [fill(t.findings.blankHelp, { line: String(examples[0]?.line ?? "") })],
+    count: fill(t.rx.count, { n: String(count) }),
+  };
 }
 
 export function listEntries(input: Input): Entry[] {
-  const list = [...encodingEntries(input), ...structureEntries(input), ...valueEntries(input)];
-  return list.filter((entry) => entry !== null);
+  const values = [codesEntry(input), decimalsEntry(input), blankEntry(input)];
+  return [...encodingEntries(input), ...structureEntries(input), ...values].filter(
+    (entry) => entry !== null,
+  );
 }
 
 /** Names of the checks that found nothing. */

@@ -13,11 +13,14 @@ Consultées le 23 décembre 2026.
 | 32 767 caractères par cellule, 1 048 576 lignes, 16 384 colonnes                                 | [Excel specifications and limits](https://support.microsoft.com/en-us/excel/excel-specifications-and-limits)                                                       |
 | Caractères de tête dangereux, limites de la protection par préfixe                               | [OWASP, CSV Injection](https://community.owasp.org/attacks/CSV_Injection)                                                                                          |
 
+Ces conversions se désactivent dans les options d'Excel (zéros de tête, nombres de 16 chiffres ou plus,
+chiffres autour de la lettre E) :
+[Advanced options](https://support.microsoft.com/en-gb/office/advanced-options-33244b32-fe79-4579-91a6-48b3be0377c4).
+La page parle de conversions « par défaut ». L'interface écrit donc « par défaut ».
+
 ## Non prouvé
 
 - `sep=` : aucune page officielle trouvée, seulement des réponses de forum Microsoft Q&A, qui signalent
   aussi un conflit entre cette ligne et le BOM. L'outil lit la ligne `sep=` mais n'en écrit jamais.
-- Conversion de « 12E3 » en nombre par Excel : aucune source officielle ouverte. L'outil garde ces codes
-  en texte sans affirmer ce qu'Excel en ferait.
 - La lecture de `+33...` comme un nombre vient de la mesure faite dans Excel 365 pour le Nettoyeur de
   tableaux (voir son README), non refaite ici.

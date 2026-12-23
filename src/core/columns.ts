@@ -10,7 +10,8 @@ const keywords = new Set(
 
 /** Codes that Excel alters when it opens a CSV, see docs/sources.md. */
 export function damageReason(text: string): IdentifierReason | null {
-  if (/^0\d+$/.test(text)) return "leadingZero";
+  // "01.11" or "00,5" is a code too: no number is written with a useless leading zero.
+  if (/^-?0\d+(?:[.,]\d+)?$/.test(text)) return "leadingZero";
   if (/^\+\d+$/.test(text)) return "plusDigits";
   if (/^\d{12,}$/.test(text)) return "longDigits";
   return null;

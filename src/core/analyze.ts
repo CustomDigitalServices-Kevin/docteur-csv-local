@@ -201,7 +201,7 @@ function inspectCells(rows: Row[], header: boolean, columns: Column[]) {
     for (const [index, text] of fields.entries()) {
       if (!text) continue;
       const reading = readNumber(text);
-      if (reading && reading !== "integer") {
+      if (reading && reading !== "integer" && !columns[index]?.identifier) {
         // The rest of the column, or of the file, can settle a cell such as "1,234".
         const format = columns[index]?.numbers;
         const settled = format === "comma" || format === "point" ? format : "ambiguous";

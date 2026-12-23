@@ -43,6 +43,9 @@ it("counts the digits that a number must keep", () => {
 it("shows what Excel makes of a code", () => {
   expect(excelReading("00127")).toBe("127");
   expect(excelReading("000")).toBe("0");
+  expect(excelReading("-007")).toBe("-7");
+  expect(excelReading("01.11")).toBe("1.11");
+  expect(excelReading("00,5")).toBe("0,5");
   expect(excelReading("+33639980001")).toBe("33639980001");
   // 13 digits: the General format switches to an exponent from 12 digits.
   expect(excelReading("3760123456789")).toBe("3.76E+12");

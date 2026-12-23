@@ -33,6 +33,8 @@ export function significantDigits(value: string) {
 
 /** How Excel shows a code typed in a General cell: no leading zero, an exponent from 12 digits. */
 export function excelReading(text: string) {
-  const digits = text.replace(/^\+/, "").replace(/^0+(?=\d)/, "");
-  return digits.length < 12 ? digits : Number(digits).toExponential(2).replace("e", "E");
+  const digits = text.replace(/^\+/, "").replace(/^(-?)0+(?=\d)/, "$1");
+  return digits.length < 12 || /[.,]/.test(digits)
+    ? digits
+    : Number(digits).toExponential(2).replace("e", "E");
 }

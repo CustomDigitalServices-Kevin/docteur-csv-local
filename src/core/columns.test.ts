@@ -13,9 +13,28 @@ const table = (...rows: string[][]): Row[] =>
 
 it("recognises the codes Excel damages", () => {
   expect(damageReason("01000")).toBe("leadingZero");
+  for (const text of ["01.11", "00,5", "-007", "01.500"]) {
+    expect(damageReason(text)).toBe("leadingZero");
+  }
   expect(damageReason("+33639980001")).toBe("plusDigits");
   expect(damageReason("123456789012")).toBe("longDigits");
-  for (const text of ["0", "0,5", "12345678901", "A01"]) expect(damageReason(text)).toBeNull();
+  for (const text of ["0", "0,5", "-0.5", "0.05", "10.20", "00:30", "12345678901", "A01"])
+    expect(damageReason(text)).toBeNull();
+});
+
+it("keeps codes with a leading zero before a decimal mark as text", () => {
+  const rows = table(
+    ["NAF", "Compte", "Taux"],
+    ["01.11", "01.500", "0.5"],
+    ["10.20", "10.250", "-0.25"],
+  );
+  const columns = describeColumns(rows, true, {});
+  expect(columns.map(({ type }) => type)).toEqual(["text", "text", "number"]);
+  expect(convertDecimals(rows, columns, true, "comma").rows[1]?.fields).toEqual([
+    "01.11",
+    "01.500",
+    "0,5",
+  ]);
 });
 
 it("types columns: identifiers and mixed content stay text, numbers become numbers", () => {

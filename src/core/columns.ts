@@ -1,0 +1,141 @@
+import { limits } from "./limits";
+import type { Column, Decimal, IdentifierReason, NumberFormat, Row, Settings } from "./model";
+import { canonical, readNumber, significantDigits } from "./numbers";
+
+const keywords = new Set(
+  "code codes cp postal zip id ids iban siret siren ean gtin isbn ref reference sku tel telephone phone mobile fax".split(
+    " ",
+  ),
+);
+
+/** Codes that Excel alters when it opens a CSV, see docs/sources.md. */
+export function damageReason(text: string): IdentifierReason | null {
+  if (/^0\d+$/.test(text)) return "leadingZero";
+  if (/^\+\d+$/.test(text)) return "plusDigits";
+  if (/^\d{12,}$/.test(text)) return "longDigits";
+  return null;
+}
+
+function namesCode(name: string) {
+  const plain = name.normalize("NFD").replace(/\p{M}/gu, "");
+  const words = plain.replace(/([a-z\d])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.split(/[^a-z\d]+/).some((word) => keywords.has(word));
+}
+
+interface Tally {
+  filled: number;
+  comma: number;
+  point: number;
+  integer: number;
+  ambiguous: number;
+  reasons: Set<IdentifierReason>;
+}
+
+function tally(rows: Row[], width: number) {
+  const columns = Array.from({ length: width }, (): Tally => ({
+    filled: 0,
+    comma: 0,
+    point: 0,
+    integer: 0,
+    ambiguous: 0,
+    reasons: new Set(),
+  }));
+  for (const { fields } of rows) {
+    for (let c = 0; c < fields.length; c++) {
+      const text = fields[c];
+      const column = columns[c];
+      if (!text || !column) continue;
+      column.filled++;
+      const reason = damageReason(text) ?? (/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(text) && "exponent");
+      if (reason) column.reasons.add(reason);
+      const reading = readNumber(text);
+      if (reading) column[reading]++;
+    }
+  }
+  return columns;
+}
+
+function formatOf({ comma, point, integer, ambiguous }: Tally, fileWide: Decimal | null) {
+  if (comma && point) return "both";
+  if (comma) return "comma";
+  if (point) return "point";
+  if (ambiguous) return fileWide ?? "ambiguous";
+  return integer ? "integer" : "none";
+}
+
+/** Plain digits with a point, or null when the cell is no number or its reading is unknown. */
+export function resolve(text: string, format: NumberFormat) {
+  const reading = readNumber(text);
+  if (reading === null) return null;
+  if (reading === "integer") return canonical(text, "comma");
+  if (reading !== "ambiguous") return canonical(text, reading);
+  return format === "comma" || format === "point" ? canonical(text, format) : null;
+}
+
+/** The number to write in the workbook, or null when the cell must stay text. */
+export function exactNumber(text: string, format: NumberFormat) {
+  const digits = resolve(text, format);
+  if (digits === null || significantDigits(digits) > limits.precision) return null;
+  const value = Number(digits);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** A heading holds text only. The user can override this guess. */
+export function guessHeader(rows: Row[]) {
+  const first = rows[0]?.fields ?? [];
+  const isValue = (text: string) => readNumber(text) !== null || damageReason(text) !== null;
+  return rows.length > 1 && first.some(Boolean) && !first.some(isValue);
+}
+
+export function describeColumns(rows: Row[], header: boolean, types: Settings["types"]) {
+  const data = header ? rows.slice(1) : rows;
+  const width = rows.reduce((most, { fields }) => Math.max(most, fields.length), 0);
+  const tallies = tally(data, width);
+  const commas = tallies.some(({ comma }) => comma > 0);
+  const points = tallies.some(({ point }) => point > 0);
+  const fileWide = commas === points ? null : commas ? "comma" : "point";
+  const columns = tallies.map((entry, index): Column => {
+    const name = (header && rows[0]?.fields[index]) || "";
+    const reasons = Array.from(entry.reasons);
+    if (entry.integer && namesCode(name)) reasons.push("header");
+    const identifier = types[index] ? types[index] === "text" : reasons.length > 0;
+    const numbers = formatOf(entry, fileWide);
+    return { name, reasons, numbers, identifier, type: "text", textCells: 0 };
+  });
+  for (const { fields } of data) {
+    fields.forEach((text, c) => {
+      const column = columns[c];
+      if (column && text && exactNumber(text, column.numbers) === null) column.textCells++;
+    });
+  }
+  columns.forEach((column, c) => {
+    const filled = tallies[c]?.filled ?? 0;
+    const numeric = filled > 0 && !column.textCells && !column.identifier;
+    column.type = types[c] ?? (numeric ? "number" : "text");
+  });
+  return columns;
+}
+
+/** Rewrite the decimal mark and drop the group marks, except in identifier columns. */
+export function convertDecimals(rows: Row[], columns: Column[], header: boolean, target: Decimal) {
+  const converted: { line: number; before: string; after: string }[] = [];
+  let count = 0;
+  const output = rows.map((row, index) => {
+    if (header && index === 0) return row;
+    let fields = row.fields;
+    row.fields.forEach((text, c) => {
+      const column = columns[c];
+      if (!text || !column || column.identifier) return;
+      const digits = resolve(text, column.numbers);
+      if (digits === null) return;
+      const after = target === "comma" ? digits.replace(".", ",") : digits;
+      if (after === text) return;
+      if (fields === row.fields) fields = [...row.fields];
+      fields[c] = after;
+      count++;
+      if (converted.length < 3) converted.push({ line: row.line, before: text, after });
+    });
+    return fields === row.fields ? row : { ...row, fields };
+  });
+  return { rows: output, count, examples: converted };
+}

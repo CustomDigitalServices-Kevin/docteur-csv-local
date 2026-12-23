@@ -1,0 +1,178 @@
+ul.prescription,
+ul.examples,
+ul.columns,
+ol.split {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ul.prescription {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.rx {
+  --tone: #58707b;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tone);
+  border-radius: 0.55rem;
+  padding: 0.9rem 1rem;
+}
+.rx.fixed {
+  --tone: var(--accent);
+}
+.rx.decide {
+  --tone: #a34a00;
+}
+.rx.check {
+  --tone: #154bcc;
+}
+.rx h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+}
+.rx p {
+  margin-block: 0.4rem;
+  max-width: 60rem;
+}
+.badge {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--tone);
+  color: white;
+}
+.examples > li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.examples .where {
+  font-weight: 600;
+  font-size: 0.925rem;
+}
+.examples label {
+  grid-column: 2 / -1;
+}
+.examples.rows {
+  margin-top: 0.9rem;
+}
+del,
+ins {
+  display: block;
+  text-decoration: none;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.3rem;
+  white-space: pre-wrap;
+}
+del {
+  background: #fdeeee;
+  color: #7a1c1c;
+}
+ins {
+  background: var(--mint);
+  color: #004237;
+}
+label.narrow {
+  max-width: 24rem;
+}
+h3.gap {
+  margin-top: 1.4rem;
+}
+.raw {
+  white-space: pre-wrap;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.4rem;
+  background: #f2f7f8;
+  color: var(--ink);
+}
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.split li {
+  white-space: pre-wrap;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  color: var(--ink);
+}
+ul.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.6rem;
+  max-height: 30rem;
+  overflow: auto;
+}
+.columns li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+}
+.columns select {
+  flex: none;
+}
+th.number {
+  min-width: 5rem;
+  font-variant-numeric: tabular-nums;
+}
+.scroll.preview {
+  max-height: 38rem;
+}
+a {
+  color: var(--accent);
+}
+.saved {
+  font-weight: 600;
+  color: var(--accent);
+}
+@media (max-width: 40rem) {
+  .examples > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .examples label {
+    grid-column: auto;
+  }
+  /* On a phone each row becomes a card: no sideways scrolling. */
+  .preview table,
+  .preview caption,
+  .preview tbody,
+  .preview tr,
+  .preview tbody th,
+  .preview td {
+    display: block;
+    max-width: none;
+  }
+  .preview thead {
+    display: none;
+  }
+  .preview tbody tr {
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .preview tbody th,
+  .preview td {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.6rem;
+    border: none;
+    padding-block: 0.2rem;
+  }
+  .preview tbody th::before,
+  .preview td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--muted);
+  }
+}

@@ -1,28 +1,49 @@
-import { useState } from "react";
-import { countCharacters } from "../core/count";
+import { Columns } from "../components/Columns";
+import { ExportPanel } from "../components/ExportPanel";
+import { Prescription } from "../components/Prescription";
+import { Preview } from "../components/Preview";
+import { Reading } from "../components/Reading";
+import { Upload } from "../components/Upload";
 import { useLocale } from "../i18n/context";
-import { CopyButton } from "./CopyButton";
+import { fill } from "../i18n/fill";
+import type { Messages } from "../i18n/messages";
+import { type Failure, useDoctor } from "./useDoctor";
+import "./tool.css";
+
+function describe({ code, details }: Failure, t: Messages) {
+  const named = Object.entries(t.encodings).find(([key]) => key === details[0])?.[1];
+  const detail = code === "encoding" ? (named ?? "") : details.join(", ");
+  return fill(t.errors[code], { detail });
+}
+
+/** Errors that another encoding or separator may solve. */
+const readable: readonly Failure["code"][] = ["encoding", "binary", "cells", "empty"];
 
 export function Tool() {
   const { t } = useLocale();
-  const [text, setText] = useState("");
-  const count = String(countCharacters(text));
+  const doctor = useDoctor();
+  const { report, error, busy, saved, file } = doctor;
   return (
-    <section>
-      <label>
-        {t.input}
-        <textarea
-          data-testid="input"
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-        />
-      </label>
-      <p>
-        {t.count} <output data-testid="count">{count}</output>
-      </p>
-      <CopyButton text={count} testId="copy" />
-    </section>
+    <>
+      <Upload doctor={doctor} />
+      {error && (
+        <p role="alert" className="warning" data-testid="error">
+          {describe(error, t)}
+        </p>
+      )}
+      {file && (report ?? (error && readable.includes(error.code))) && <Reading doctor={doctor} />}
+      {report && (
+        <>
+          <Prescription doctor={doctor} report={report} />
+          <Columns doctor={doctor} report={report} />
+          <Preview report={report} />
+          <ExportPanel doctor={doctor} report={report} />
+        </>
+      )}
+      <div role="status" className="live" data-testid="status" data-busy={busy}>
+        {busy && <span className="status working">{t.busy}</span>}
+        {!busy && saved && <p className="saved">{fill(t.saved, { name: saved })}</p>}
+      </div>
+    </>
   );
 }

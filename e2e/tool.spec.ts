@@ -74,8 +74,8 @@ for (const language of ["fr", "en"] as const) {
 
     await page.getByTestId("fix-mojibake").check();
     await page.getByTestId("row-8").selectOption("5");
-    await page.getByTestId("row-9").selectOption("join");
-    await page.getByTestId("decimal").selectOption(expected.decimal);
+    await page.getByTestId("row-9-join").click();
+    await page.getByTestId("decimal-" + expected.decimal).click();
     await expect(page.getByTestId("row-10")).toHaveCount(0);
     await idle(page);
     await expect(page.getByTestId("preview")).not.toContainText("Ã©");
@@ -188,6 +188,18 @@ test("stays usable at 320 CSS pixels with a diagnosis on screen", async ({ page 
   await page.getByTestId("example").click();
   await idle(page);
   await expect(page.getByTestId("prescription")).toBeVisible();
+  // Every choice of three options or fewer is a set of buttons, easy to reach with a finger.
+  const choices = page.locator(".choice button");
+  await expect(choices.first()).toBeVisible();
+  const heights = await choices.evaluateAll((all) =>
+    all.map((button) => button.getBoundingClientRect().height),
+  );
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+  await page.getByTestId("decimal-comma").focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("decimal-comma")).toHaveAttribute("aria-pressed", "true");
+  await idle(page);
+  await expect(page.getByTestId("decimal-comma")).toBeFocused();
   await fits(page);
   await accessible(page);
 });

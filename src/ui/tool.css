@@ -57,7 +57,8 @@ ul.prescription {
   font-weight: 600;
   font-size: 0.925rem;
 }
-.examples label {
+.examples label,
+.examples .choice {
   grid-column: 2 / -1;
 }
 .examples.rows {
@@ -79,8 +80,16 @@ ins {
   background: var(--mint);
   color: #004237;
 }
-label.narrow {
-  max-width: 24rem;
+.rx .fields {
+  align-items: start;
+}
+.choice {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.choice-label {
+  font-weight: 600;
 }
 h3.gap {
   margin-top: 1.4rem;
@@ -120,7 +129,7 @@ ul.columns {
   border: 1px solid var(--line);
   border-radius: 0.45rem;
 }
-.columns select {
+.columns .choice {
   flex: none;
 }
 th.number {
@@ -141,7 +150,8 @@ a {
   .examples > li {
     grid-template-columns: minmax(0, 1fr);
   }
-  .examples label {
+  .examples label,
+  .examples .choice {
     grid-column: auto;
   }
   /* On a phone each row becomes a card: no sideways scrolling. */

@@ -3,6 +3,7 @@ import { useLocale } from "../i18n/context";
 import { fill, visible } from "../i18n/fill";
 import type { Doctor } from "../ui/useDoctor";
 import { type IrregularItem, irregularPageSize, type Report } from "../workers/protocol";
+import { Choice } from "./Choice";
 
 interface ChoiceProps<T> {
   label: string;
@@ -14,57 +15,39 @@ interface ChoiceProps<T> {
 function ShortChoice(props: ChoiceProps<ShortAction> & { joinable: boolean }) {
   const { t } = useLocale();
   const { label, testId, value, onChange, joinable } = props;
-  const options: [ShortAction, string][] = [
-    ["pad", t.irregular.pad],
-    ["keep", t.irregular.keepShort],
+  const options: { value: ShortAction; label: string }[] = [
+    { value: "pad", label: t.irregular.pad },
+    { value: "keep", label: t.irregular.keepShort },
   ];
-  if (joinable) options.splice(1, 0, ["join", t.irregular.join]);
+  if (joinable) options.splice(1, 0, { value: "join", label: t.irregular.join });
   // A line that cannot be joined is padded when the general choice is to join.
   const shown = value === "join" && !joinable ? "pad" : value;
   return (
-    <label>
-      {label}
-      <select
-        data-testid={testId}
-        value={shown}
-        onChange={(event) => {
-          const next = options.find(([action]) => action === event.target.value);
-          if (next) onChange(next[0]);
-        }}
-      >
-        {options.map(([action, text]) => (
-          <option key={action} value={action}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Choice label={label} testId={testId} value={shown} options={options} onChange={onChange} />
   );
 }
 
 function LongChoice(props: ChoiceProps<LongAction> & { names: string[] }) {
   const { t } = useLocale();
   const { label, testId, value, onChange, names } = props;
+  const merges = names.map((column, index) => ({
+    value: String(index),
+    label: fill(t.irregular.merge, { column }),
+  }));
   return (
-    <label>
-      {label}
-      <select
-        data-testid={testId}
-        value={typeof value === "object" ? String(value.merge) : value}
-        onChange={(event) => {
-          const next = event.target.value;
-          onChange(next === "keep" || next === "cut" ? next : { merge: Number(next) });
-        }}
-      >
-        <option value="keep">{t.irregular.keepLong}</option>
-        {names.map((column, index) => (
-          <option key={index} value={index}>
-            {fill(t.irregular.merge, { column })}
-          </option>
-        ))}
-        <option value="cut">{t.irregular.cut}</option>
-      </select>
-    </label>
+    <Choice
+      label={label}
+      testId={testId}
+      value={typeof value === "object" ? String(value.merge) : value}
+      options={[
+        { value: "keep", label: t.irregular.keepLong },
+        ...merges,
+        { value: "cut", label: t.irregular.cut },
+      ]}
+      onChange={(next) => {
+        onChange(next === "keep" || next === "cut" ? next : { merge: Number(next) });
+      }}
+    />
   );
 }
 

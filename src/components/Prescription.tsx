@@ -4,6 +4,7 @@ import { fill } from "../i18n/fill";
 import type { Report } from "../workers/protocol";
 import type { Doctor } from "../ui/useDoctor";
 import { type Entry, healthyChecks, listEntries } from "./findings";
+import { Choice } from "./Choice";
 import { Examples } from "./Examples";
 import { Irregular } from "./Irregular";
 
@@ -11,23 +12,15 @@ function DecimalChoice({ doctor }: { doctor: Doctor }) {
   const { t } = useLocale();
   const choices: Settings["decimal"][] = ["keep", "comma", "point"];
   return (
-    <label className="narrow">
-      {t.findings.decimalsSelect}
-      <select
-        data-testid="decimal"
-        value={doctor.settings.decimal}
-        onChange={(event) => {
-          const { value } = event.target;
-          doctor.change({ decimal: choices.find((choice) => choice === value) ?? "keep" });
-        }}
-      >
-        {choices.map((choice) => (
-          <option key={choice} value={choice}>
-            {t.findings[choice]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Choice
+      label={t.findings.decimalsSelect}
+      testId="decimal"
+      value={doctor.settings.decimal}
+      options={choices.map((value) => ({ value, label: t.findings[value] }))}
+      onChange={(decimal) => {
+        doctor.change({ decimal });
+      }}
+    />
   );
 }
 

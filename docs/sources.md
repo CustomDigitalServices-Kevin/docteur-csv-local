@@ -18,9 +18,9 @@ chiffres autour de la lettre E) :
 [Advanced options](https://support.microsoft.com/en-gb/office/advanced-options-33244b32-fe79-4579-91a6-48b3be0377c4).
 La page parle de conversions « par défaut ». L'interface écrit donc « par défaut ».
 
+La lecture de `+33...` comme un nombre a été mesurée dans Excel, voir [bench.md](bench.md).
+
 ## Non prouvé
 
 - `sep=` : aucune page officielle trouvée, seulement des réponses de forum Microsoft Q&A, qui signalent
   aussi un conflit entre cette ligne et le BOM. L'outil lit la ligne `sep=` mais n'en écrit jamais.
-- La lecture de `+33...` comme un nombre vient de la mesure faite dans Excel 365 pour le Nettoyeur de
-  tableaux (voir son README), non refaite ici.

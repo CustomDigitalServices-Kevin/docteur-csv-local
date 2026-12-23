@@ -56,7 +56,8 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
 Node.js 22.12 ou plus récent. `npm ci --ignore-scripts`, `npm run build`, puis `npm run serve:dist` et
 ouvrez `http://127.0.0.1:4182/outils/docteur-csv/app/`. Le dossier `dist/` est statique.
 `npm run verify` lance les types, l'analyse, les tests et la compilation, `npm run test:e2e` les tests
-dans le navigateur, `node scripts/measure.mjs` les mesures. Les règles externes et leurs sources sont
+dans le navigateur, `node scripts/measure.mjs` les mesures, `node scripts/check-excel.mjs`
+l'ouverture des copies dans Excel (résultats dans [docs/bench.md](docs/bench.md)). Les règles externes et leurs sources sont
 dans [docs/sources.md](docs/sources.md). SheetJS 0.20.3 est fourni dans `vendor/` et reste hors des mises
 à jour npm automatiques.
 
@@ -100,6 +101,8 @@ the interface language is stored, in `localStorage`.
 
 Node.js 22.12 or later. Run `npm ci --ignore-scripts`, `npm run build`, then `npm run serve:dist` and open
 `http://127.0.0.1:4182/outils/docteur-csv/app/`. The `dist/` folder is static.
+`node scripts/check-excel.mjs` opens the copies in the installed Excel, results in
+[docs/bench.md](docs/bench.md).
 
 ## À propos / About
 

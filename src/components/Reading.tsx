@@ -5,7 +5,14 @@ import type { Doctor } from "../ui/useDoctor";
 import type { Report } from "../workers/protocol";
 import { SeparatorSelect } from "./SeparatorSelect";
 
-const encodings: readonly Encoding[] = ["utf-8", "windows-1252", "utf-16le", "utf-16be"];
+const encodings: readonly Encoding[] = [
+  "utf-8",
+  "windows-1252",
+  "cp850",
+  "macintosh",
+  "utf-16le",
+  "utf-16be",
+];
 
 function EncodingSelect({ doctor }: { doctor: Doctor }) {
   const { t } = useLocale();

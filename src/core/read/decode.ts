@@ -1,4 +1,5 @@
 import { DoctorError, type Encoding } from "../model";
+import { decodeTable } from "./tables";
 
 export interface Decoded {
   text: string;
@@ -81,7 +82,10 @@ export function decode(bytes: Uint8Array, forced: Encoding | null = null): Decod
   const encoding = forced ?? signature ?? guessUtf16(bytes) ?? "utf-8";
   let decoded: Decoded;
   if (encoding === "windows-1252") decoded = ansi(bytes, false);
-  else {
+  else if (encoding === "cp850" || encoding === "macintosh") {
+    const text = decodeTable(bytes, encoding);
+    decoded = { text, encoding, bom: false, fallback: false };
+  } else {
     try {
       const text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
       decoded = { text, encoding, bom: signature === encoding, fallback: false };

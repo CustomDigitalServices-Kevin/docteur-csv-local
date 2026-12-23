@@ -12,7 +12,7 @@ distribué sous [licence MIT](LICENSE).
 
 | Problème                  | Ce que fait l'outil                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------------------ |
-| Encodage                  | Reconnaît UTF-8, UTF-16 et Windows-1252, écrit de l'UTF-8 avec BOM                               |
+| Encodage                  | Reconnaît UTF-8, UTF-16 et Windows-1252, écrit de l'UTF-8 avec BOM. CP850 et Mac Roman au choix  |
 | Accents encodés deux fois | Propose la réparation avec un aperçu, ne l'applique jamais seul                                  |
 | Séparateur, ligne `sep=`  | Trouve `;` `,` tabulation ou barre verticale, vous pouvez en changer                             |
 | Guillemets                | Referme ceux qui restent ouverts, double ceux qui ne le sont pas                                 |
@@ -48,6 +48,8 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
   à la ligne dans la dernière colonne n'est pas reconnu.
 - La réparation des accents couvre le français et les autres langues latines, la ponctuation et les
   emojis. Un « à » dont l'espace insécable a été remplacé par une espace simple est perdu.
+- Un ancien fichier DOS (CP850) ou Mac (Mac Roman) n'est pas reconnu : si les accents sont faux dans
+  l'aperçu, choisissez son encodage.
 - Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres :
   choisissez Texte. Un nombre de plus de 15 chiffres reste en texte.
 
@@ -70,11 +72,11 @@ Repair in your browser a CSV file that opens badly in Excel. Free, under the [MI
    file, before and after. Each fix can be switched off or adjusted.
 3. Download the XLSX workbook (recommended) or a CSV in UTF-8 with BOM.
 
-It handles the encoding (UTF-8, UTF-16, Windows-1252), accents encoded twice (proposed with a preview,
-never applied on its own), the separator and the `sep=` line, quotes that are not closed or not doubled,
-irregular lines, mixed line endings, regional numbers, and codes that Excel would damage. A cell is
-deleted only if you ask for it. To convert dates, remove duplicates or get a Power Query script, continue
-with the
+It handles the encoding (UTF-8, UTF-16, Windows-1252, and CP850 or Mac Roman when you choose them), accents
+encoded twice (proposed with a preview, never applied on its own), the separator and the `sep=` line, quotes
+that are not closed or not doubled, irregular lines, mixed line endings, regional numbers, and codes that
+Excel would damage. A cell is deleted only if you ask for it. To convert dates, remove duplicates or get a
+Power Query script, continue with the
 [Spreadsheet cleaner](https://www.custom-digital-services.com/en-us/outils/nettoyeur-tableaux/?utm_source=github&utm_medium=readme&utm_campaign=docteur-csv-local).
 
 ### Privacy
@@ -94,6 +96,8 @@ the interface language is stored, in `localStorage`.
   last column is not recognised.
 - The accent repair covers Latin languages, punctuation and emoji. An "à" whose non-breaking space became
   a plain space is lost.
+- An old DOS (CP850) or Mac (Mac Roman) file is not recognised: if the accents are wrong in the preview,
+  choose its encoding.
 - Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers: choose Text. A
   number of more than 15 digits stays as text.
 

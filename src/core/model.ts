@@ -1,4 +1,4 @@
-export type Encoding = "utf-8" | "windows-1252" | "utf-16le" | "utf-16be";
+export type Encoding = "utf-8" | "windows-1252" | "cp850" | "macintosh" | "utf-16le" | "utf-16be";
 export type Separator = ";" | "," | "\t" | "|";
 export type Decimal = "comma" | "point";
 export type Eol = "\r\n" | "\n" | "\r" | "";

@@ -35,6 +35,8 @@ export const en: Dictionary<typeof fr> = {
   encodings: {
     "utf-8": "UTF-8",
     "windows-1252": "Windows-1252 (ANSI)",
+    cp850: "CP850 (DOS)",
+    macintosh: "Mac Roman (old Mac)",
     "utf-16le": "UTF-16 LE",
     "utf-16be": "UTF-16 BE",
   },

@@ -51,6 +51,26 @@ it("obeys a forced encoding", () => {
   );
 });
 
+it("reads the DOS and Mac encodings when they are chosen", () => {
+  // Codes taken from the CP850 and ROMAN tables of unicode.org, see docs/sources.md.
+  const dos = bytes(0x4c, 0x82, 0x61, 0x3b, 0x85, 0x87, 0xd5, 0xff);
+  expect(decode(dos, "cp850")).toEqual({
+    text: "Léa;àçı\u00a0",
+    encoding: "cp850",
+    bom: false,
+    fallback: false,
+  });
+  const mac = bytes(0x4c, 0x8e, 0x61, 0x3b, 0x88, 0x8d, 0xdb, 0xca);
+  expect(decode(mac, "macintosh").text).toBe("Léa;àç€\u00a0");
+  expect(() => decode(bytes(0x41, 0), "cp850")).toThrow("binary");
+});
+
+it("matches the Mac table of the browser on every byte", () => {
+  const all = Uint8Array.from({ length: 255 }, (_, index) => index + 1);
+  expect(decode(all, "macintosh").text).toBe(new TextDecoder("macintosh").decode(all));
+  expect(new Set(decode(all, "cp850").text).size).toBe(255);
+});
+
 it("refuses an empty file, a workbook and binary content", () => {
   expect(() => decode(bytes())).toThrow("empty");
   expect(() => decode(bytes(0x50, 0x4b, 3, 4, 20))).toThrow("workbook");

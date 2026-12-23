@@ -127,6 +127,25 @@ test("reads a Windows-1252 file and lets the encoding be corrected", async ({ pa
   await expect(page.getByTestId("error")).toHaveCount(0);
 });
 
+test("reads files from DOS and from an old Mac once their encoding is chosen", async ({ page }) => {
+  await openApp(page);
+  const file = (e: number) => Buffer.from([...Buffer.from("Nom;Ville\nL"), e, 0x61, 0x3b, 0x58]);
+  for (const [encoding, e] of [
+    ["cp850", 0x82],
+    ["macintosh", 0x8e],
+  ] as const) {
+    await load(page, encoding + ".csv", file(e));
+    await expect(page.getByTestId("preview")).not.toContainText("Léa");
+    await page.getByTestId("encoding").selectOption(encoding);
+    await expect(page.getByTestId("preview")).toContainText("Léa");
+  }
+  await accessible(page);
+  await page.screenshot({
+    path: `test-results/encoding-${String(page.viewportSize()?.width)}.png`,
+    fullPage: true,
+  });
+});
+
 test("switches a correction off and shows its effect", async ({ page }) => {
   await openApp(page);
   await load(page, "quotes.csv", 'Nom;Prix\n"Ecran 24" large";2\nA;3\n');

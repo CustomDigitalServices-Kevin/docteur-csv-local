@@ -119,4 +119,6 @@ it("keeps the last zeros of a number on screen", () => {
   expect(cell("A3")).toEqual({ t: "n", v: 12.1, z: "0.00" });
   expect(cell("A4")).toEqual({ t: "n", v: 1234, z: "0.00" });
   expect(cell("A2")?.z).toBe("General");
+  const long = workbook([["Article"], ["1.5" + "0".repeat(34)]]);
+  expect(long("A2")?.z).toBe("0." + "0".repeat(30));
 });

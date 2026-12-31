@@ -63,7 +63,7 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
 - Des lignes entre guillemets sous un titre peuvent être de simples valeurs (`"Dupont,Jean"`) : l'outil
   demande avant de les ouvrir.
 - Un montant suivi de lettres (`12,50 EUR`) ou entre parenthèses reste en texte.
-- Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres :
+- Dans le XLSX, les dates restent en texte. Une colonne de versions ou d'articles (1.1, 1.10) ressemble à des nombres :
   1.10 garde ses deux décimales à l'écran mais vaut 1.1 pour une recherche, et la conversion des nombres le
   change en 1,10 dans le CSV. Choisissez Texte. Un nombre de plus
   de 15 chiffres reste en texte.
@@ -125,7 +125,7 @@ the interface language is stored, in `localStorage`.
 - Lines between quotes below a title may be plain values (`"Smith,John"`): the tool asks before it opens
   them.
 - An amount followed by letters (`12.50 EUR`) or between parentheses stays as text.
-- Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers: 1.10 keeps its two
+- Dates stay as text in the XLSX. A column of versions or item numbers (1.1, 1.10) looks like numbers: 1.10 keeps its two
   decimals on screen but equals 1.1 in a lookup, and the conversion of numbers turns it into 1,10 in the CSV.
   Choose Text. A number of more than 15 digits stays as text.
 

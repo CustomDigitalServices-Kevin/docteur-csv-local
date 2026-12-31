@@ -17,7 +17,8 @@ function numberCell(text: string, value: number, format: NumberFormat): XLSX.Cel
   const parts = readAmount(text);
   const unit = parts?.unit;
   const plain = resolve(text, format) ?? "";
-  const decimals = plain.split(".")[1]?.length ?? 0;
+  // Excel offers 30 decimals at most.
+  const decimals = Math.min(plain.split(".")[1]?.length ?? 0, 30);
   const digits = decimals ? "0." + "0".repeat(decimals) : "0";
   // Without this format, 8471.30 would lose its last zero on screen.
   if (!unit) return /\.\d*0$/.test(plain) ? { t: "n", v: value, z: digits } : { t: "n", v: value };

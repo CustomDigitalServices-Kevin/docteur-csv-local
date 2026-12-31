@@ -121,7 +121,8 @@ function mergedLines(records: Record[], separator: Separator, width: number): Fi
   const finding = none();
   if (width < 2) return finding;
   // Some programs write a space after each comma: these commas then separate the cells.
-  const isSpaced = records[0]?.fields.slice(1).every((text) => text.startsWith(" "));
+  const [, ...names] = records[0]?.fields ?? [];
+  const isSpaced = names.length > 0 && names.every((text) => text.startsWith(" "));
   const mark = separator === "," && !isSpaced ? /,(?! )/ : separator;
   for (const { line, fields } of records) {
     for (const text of fields) {

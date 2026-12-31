@@ -44,7 +44,14 @@ function judge(lines: string[], first: number): "sure" | "perhaps" | "no" {
   let start = first;
   while (start < Math.min(lines.length, first + maxAbove) && isTitle(lines[start] ?? "")) start++;
   const table = lines.slice(start);
-  if (!isAnyTable(table)) return "no";
+  if (!isAnyTable(table)) {
+    // A line such as "Company;ACME" may come before the headings.
+    const isBelow = [1, 2, 3, 4].some((skipped) => {
+      const rest = table.slice(skipped);
+      return rest.length > 2 && separators.some((mark) => isTable(rest, mark, 3));
+    });
+    return isBelow ? "perhaps" : "no";
+  }
   if (lines.slice(0, start).every((line) => /^sep=/i.test(line))) return "sure";
   // Below another line, "Dupont,Jean" or "red;blue" can also be the values of a single column.
   const isWide = separators.some((mark) => mark !== "," && isTable(table, mark, 3));

@@ -25,7 +25,7 @@ it("writes identifiers as text cells in the Text format, amounts as numbers", ()
   ]);
   expect(cell("A2")).toEqual({ t: "s", v: "00127", z: "@" });
   expect(cell("A3")).toEqual({ t: "s", v: "1234567890123456789", z: "@" });
-  expect(cell("B2")).toEqual({ t: "n", v: 1234.5, z: "General" });
+  expect(cell("B2")).toEqual({ t: "n", v: 1234.5, z: "0.00" });
   expect(cell("B3")).toMatchObject({ t: "n", v: -8 });
   expect(cell("C2")).toMatchObject({ t: "s", v: "=1+1" });
   expect(cell("C3")).toMatchObject({ t: "s", v: "é\nligne 2" });
@@ -112,4 +112,11 @@ it("keeps the lines above the table as text", () => {
   const sheet = XLSX.read(exportXlsx(input)).Sheets.S;
   expect((sheet?.A1 as XLSX.CellObject).t).toBe("s");
   expect((sheet?.B3 as XLSX.CellObject).v).toBe(1.5);
+});
+
+it("keeps the last zeros of a number on screen", () => {
+  const cell = workbook([["Article"], ["12.1"], ["12.10"], ["1234.00"]]);
+  expect(cell("A3")).toEqual({ t: "n", v: 12.1, z: "0.00" });
+  expect(cell("A4")).toEqual({ t: "n", v: 1234, z: "0.00" });
+  expect(cell("A2")?.z).toBe("General");
 });

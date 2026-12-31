@@ -16,9 +16,11 @@ function textCell(text: string): XLSX.CellObject {
 function numberCell(text: string, value: number, format: NumberFormat): XLSX.CellObject {
   const parts = readAmount(text);
   const unit = parts?.unit;
-  if (!unit) return { t: "n", v: value };
-  const decimals = resolve(text, format)?.split(".")[1]?.length ?? 0;
+  const plain = resolve(text, format) ?? "";
+  const decimals = plain.split(".")[1]?.length ?? 0;
   const digits = decimals ? "0." + "0".repeat(decimals) : "0";
+  // Without this format, 8471.30 would lose its last zero on screen.
+  if (!unit) return /\.\d*0$/.test(plain) ? { t: "n", v: value, z: digits } : { t: "n", v: value };
   if (unit === "%") return { t: "n", v: value, z: digits + "%" };
   const amount = "#,##" + digits;
   const first = parts.before.includes(unit);

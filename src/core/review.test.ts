@@ -128,6 +128,7 @@ it("keeps codes with points as text below the name of a code", () => {
     ["SIREN", "903.904.795"],
     ["Réf", "100.200.300"],
     ["Code", "62.10"],
+    ["Code tarif douanier", "8471.30"],
   ]) {
     const { columns } = examine(`${name ?? ""};Stock\n${code ?? ""};3\n`);
     expect(columns.map(({ type }) => type)).toEqual(["text", "number"]);
@@ -147,4 +148,10 @@ it("reads amounts below a heading that also names a code", () => {
     const { columns } = examine(`Nom;${name}\nA;12,50\nB;8\n`);
     expect([name, columns[1]?.type]).toEqual([name, "number"]);
   }
+});
+
+it("proposes to open quoted lines below a line of two cells", () => {
+  const text = '"Société;ACME"\n"Nom;Ville;Prix"\n"A;Lyon;12,50"\n"B;Nice;3,10"\n';
+  expect(examine(text)).toMatchObject({ unwraps: false, findings: { wrapped: { count: 4 } } });
+  expect(fields(text, { wrapped: true })[2]).toEqual(["A", "Lyon", "12,50"]);
 });

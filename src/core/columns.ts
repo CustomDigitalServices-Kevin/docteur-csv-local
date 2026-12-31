@@ -46,6 +46,8 @@ function namesCode(name: string) {
   const plain = name.normalize("NFD").replace(/\p{M}/gu, "");
   const words = plain.replace(/([a-z\d])([A-Z])/g, "$1 $2").toLowerCase();
   const list = words.split(/[^a-z\d]+/);
+  // "Code tarif" is a code, "Montant code promo" is an amount.
+  if (/^codes?$/.test(list[0] ?? "")) return true;
   return list.some((word) => keywords.has(word)) && !list.some((word) => amounts.has(word));
 }
 

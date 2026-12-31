@@ -4,7 +4,10 @@ import type { Finding, Row, Separator } from "../model";
 // choices are documented and measured in Excel.
 function risky(text: string) {
   return (
-    /^[=+\-@＝＋－＠\t\r\n]/u.test(text) && !/^[+-]?\d[\d .,\u00a0\u202f]*[€$£%]?$/u.test(text)
+    /^[=+\-@＝＋－＠\t\r\n]/u.test(text) &&
+    // A lone hyphen stands for a missing value. Excel keeps it as text.
+    text.trim() !== "-" &&
+    !/^[+-]?\d[\d .,\u00a0\u202f]*[€$£%]?$/u.test(text)
   );
 }
 

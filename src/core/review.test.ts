@@ -64,3 +64,42 @@ it("reports every date and every rounded code measured in Excel", () => {
   const rounded = examine("EAN\n3.60052e+12\n").findings.rounded;
   expect(rounded.count).toBe(1);
 });
+
+it("applies the chosen reading in a column that mixes both decimal marks", () => {
+  const text = "Nom;Val\nA;1.234\nB;12,50\nC;1,234\nE;0.5\n";
+  const read = (uncertain: Settings["uncertain"]) =>
+    fields(text, { uncertain, decimal: "point" }).map((row) => row[1]);
+  expect(read("thousands")).toEqual(["Val", "1234", "12.50", "1234", "0.5"]);
+  expect(read("fraction")).toEqual(["Val", "1.234", "12.50", "1.234", "0.5"]);
+  expect(examine(text).columns[1]).toMatchObject({ numbers: "both", type: "text" });
+});
+
+it("keeps a column of numbers when some values are missing", () => {
+  const text = "Nom;Montant;Qte;Lot\nA;12,50;3;1\nB;-;4;A2\nC;N/A;5;3\nD;13,75; ;4\n";
+  expect(examine(text).columns.map(({ type, textCells }) => [type, textCells])).toEqual([
+    ["text", 4],
+    ["number", 2],
+    ["number", 1],
+    ["text", 1],
+  ]);
+  expect(examine("A;B\nx;-\ny;N/A\n").columns[1]?.type).toBe("text");
+});
+
+it("finds the heading of two columns below a title", () => {
+  expect(examine("Export du 12/03/2025\nNom;Montant\nA;12,50\nB;3,10\n").top).toBe(1);
+  expect(examine("Nom;\nVille;Paris\nPays;France\nCP;75000\n").top).toBe(0);
+});
+
+it("leaves one column of names whole below its heading", () => {
+  const text = 'Contact\n"Dupont,Jean"\n"Martin,Luc"\n"Durand,Anne"\n';
+  expect(fields(text, { separator: ";" })[1]).toEqual(["Dupont,Jean"]);
+  expect(examine(text).findings.wrapped.count).toBe(0);
+});
+
+it("reports two lines joined by an open quote and a later inch mark", () => {
+  const head = "Réf;Produit;Ville;Prix\n001;Vis;Lyon;2,10\n";
+  const text = head + '002;"Fleurs;Nantes;45,10\n003;Écran 24";x;7\n004;Clou;Metz;1,00\n';
+  expect(examine(text).findings.merged).toMatchObject({ count: 1, examples: [{ line: 3 }] });
+  const note = head + '002;"Deux lignes\nde note";Nantes;45,10\n';
+  expect(examine(note).findings.merged.count).toBe(0);
+});

@@ -47,8 +47,15 @@ interface Tally {
   point: number;
   integer: number;
   ambiguous: number;
+  /** Cells such as "-" or "N/A", which stand for a missing number. */
+  missing: number;
   reasons: Set<IdentifierReason>;
 }
+
+const isMissing = (text: string) =>
+  /^(?:[\s\p{P}]*|#?n\/?[acdr]\.?|null|nan|none|#ref!|#value!|#valeur!|#div\/0!)$/iu.test(
+    text.trim(),
+  );
 
 function tally(rows: Row[], width: number) {
   const columns = Array.from({ length: width }, (): Tally => ({
@@ -57,6 +64,7 @@ function tally(rows: Row[], width: number) {
     point: 0,
     integer: 0,
     ambiguous: 0,
+    missing: 0,
     reasons: new Set(),
   }));
   for (const { fields } of rows) {
@@ -69,6 +77,7 @@ function tally(rows: Row[], width: number) {
       if (reason) column.reasons.add(reason);
       const reading = readNumber(text);
       if (reading) column[reading]++;
+      else if (isMissing(text)) column.missing++;
     }
   }
   return columns;
@@ -76,7 +85,8 @@ function tally(rows: Row[], width: number) {
 
 /** Another column proves nothing: "1.234" can be a weight next to a price such as "12,50". */
 function formatOf({ comma, point, integer, ambiguous }: Tally, uncertain: Uncertain) {
-  if (comma && point) return "both";
+  // The user's choice also settles a column that mixes "12,50" and "0.5".
+  if (comma && point) return ambiguous && uncertain !== "keep" ? uncertain : "both";
   if (comma) return "comma";
   if (point) return "point";
   if (ambiguous) return uncertain === "keep" ? "ambiguous" : uncertain;
@@ -144,8 +154,9 @@ export function describeColumns(
     });
   }
   columns.forEach((column, c) => {
-    const filled = tallies[c]?.filled ?? 0;
-    const numeric = filled > 0 && !column.textCells && !column.identifier;
+    const { filled = 0, missing = 0 } = tallies[c] ?? {};
+    // The missing values stay text, cell by cell. Any other word keeps the column as text.
+    const numeric = filled > missing && column.textCells === missing && !column.identifier;
     column.type = types[c] ?? (numeric ? "number" : "text");
   });
   return columns;

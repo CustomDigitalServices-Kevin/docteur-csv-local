@@ -47,6 +47,8 @@ export interface Findings {
   codes: Finding;
   /** Codes that Excel rounded before the file was saved. */
   rounded: Finding;
+  /** Cells that hold a whole line of the file. */
+  merged: Finding;
   /** Whole lines written as one quoted cell. */
   wrapped: Finding;
   /** Lines written above the table. */
@@ -107,6 +109,25 @@ function eolCounts(text: string, records: Record[]) {
     cr: all.cr - recordEols.cr,
   };
   return { recordEols, innerEols };
+}
+
+/**
+ * A quote left open can end at the inch mark of a later line: both lines then read as one cell,
+ * which holds exactly the separators of a full line.
+ */
+function mergedLines(records: Record[], separator: Separator, width: number): Finding {
+  const finding = none();
+  if (width < 3) return finding;
+  for (const { line, fields } of records) {
+    for (const text of fields) {
+      if (!/[\r\n]/.test(text) || text.split(separator).length !== width) continue;
+      finding.count++;
+      if (finding.examples.length < maxExamples) {
+        finding.examples.push({ line, before: text, after: text });
+      }
+    }
+  }
+  return finding;
 }
 
 /** Excel writes a line break inside a cell as LF. */
@@ -209,6 +230,7 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
       blank: blankLines(records),
       codes: cells.codes,
       rounded: cells.rounded,
+      merged: mergedLines(records, separator, width),
       wrapped: changedLines(written, opened),
       above: aboveLines(text, used.records.slice(0, above)),
       decimals: { count: converted?.count ?? 0, examples: converted?.examples ?? [] },

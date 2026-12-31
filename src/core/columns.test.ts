@@ -41,7 +41,7 @@ it("types columns: identifiers and mixed content stay text, numbers become numbe
   const rows = table(
     ["Code postal", "Montant", "Mixte", "Vide", "refClient", "Lot"],
     ["75001", "1 234,50", "12,5", "", "12", "12E3"],
-    ["33000", "8", "n/c", "", "13", "14"],
+    ["33000", "8", "offert", "", "13", "14"],
   );
   const columns = describeColumns(rows, true, defaultSettings);
   expect(columns.map(({ type }) => type)).toEqual([

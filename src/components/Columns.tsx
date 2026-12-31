@@ -1,8 +1,12 @@
 import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
+import type { NumberFormat } from "../core/model";
 import type { Doctor } from "../ui/useDoctor";
 import type { Report } from "../workers/protocol";
 import { Choice } from "./Choice";
+
+/** A column of numbers that a few words keep as text. */
+const isReadable = (numbers: NumberFormat) => numbers !== "none" && numbers !== "ambiguous";
 
 export function Columns({ doctor, report }: { doctor: Doctor; report: Report }) {
   const { t } = useLocale();
@@ -27,6 +31,9 @@ export function Columns({ doctor, report }: { doctor: Doctor; report: Report }) 
                   {t.numbers[numbers]}
                   {why && " (" + why + ")"}
                 </small>
+                {type === "text" && textCells > 0 && !why && isReadable(numbers) && (
+                  <small>{fill(t.columns.mixed, { n: String(textCells) })}</small>
+                )}
                 {type === "number" && textCells > 0 && (
                   <small>{fill(t.columns.kept, { n: String(textCells) })}</small>
                 )}

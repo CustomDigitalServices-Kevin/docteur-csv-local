@@ -25,7 +25,7 @@ export interface Entry {
   uncertain?: true;
 }
 
-interface Input {
+export interface Input {
   report: Report;
   t: Messages;
   language: string;
@@ -45,7 +45,7 @@ function kinds({ crlf, lf, cr }: EolCount) {
 }
 
 /** LF is what Excel writes inside a cell: any other line break there is rewritten. */
-function hasOneEol({ recordEols, innerEols }: Report) {
+export function hasOneEol({ recordEols, innerEols }: Report) {
   return kinds(recordEols) < 2 && !innerEols.crlf && !innerEols.cr;
 }
 
@@ -189,6 +189,18 @@ function roundedEntry({ report, t }: Input): Entry | null {
   };
 }
 
+function mergedEntry({ report, t }: Input): Entry | null {
+  const { count, examples } = report.findings.merged;
+  if (!count) return null;
+  return {
+    id: "merged",
+    state: "check",
+    title: t.findings.merged,
+    help: [fill(t.findings.mergedHelp, { line: String(examples[0]?.line ?? "") })],
+    count: fill(t.rx.cells, { n: String(count) }),
+  };
+}
+
 function layoutEntries({ report, t }: Input): (Entry | null)[] {
   const { findings, settings } = report;
   const { wrapped, above } = findings;
@@ -263,24 +275,8 @@ export function listEntries(input: Input): Entry[] {
   return [
     ...encodingEntries(input),
     ...layoutEntries(input),
+    mergedEntry(input),
     ...structureEntries(input),
     ...values,
   ].filter((entry) => entry !== null);
-}
-
-/** Names of the checks that found nothing. */
-export function healthyChecks({ report, t }: Input) {
-  const { findings, encoding, separated, numberCells } = report;
-  const checks: [boolean, string][] = [
-    [encoding === "utf-8" && !findings.accents.count && !findings.lost.count, t.findings.encoding],
-    [!findings.mojibake.count, t.findings.mojibake],
-    [separated, t.reading.separator],
-    [!findings.unclosed.count, t.findings.unclosed],
-    [!findings.undoubled.count, t.findings.undoubled],
-    [!report.short && !report.long, t.findings.irregular],
-    [hasOneEol(report), t.findings.eol],
-    [!findings.codes.count, t.findings.codes],
-    [!numberCells.comma && !numberCells.point && !numberCells.ambiguous, t.findings.decimals],
-  ];
-  return checks.filter(([healthy]) => healthy).map(([, name]) => name);
 }

@@ -1,7 +1,7 @@
 import * as XLSX from "xlsx";
-import { exactNumber } from "../columns";
+import { exactNumber, resolve } from "../columns";
 import { limits } from "../limits";
-import { type Column, DoctorError, type Row } from "../model";
+import { type Column, DoctorError, type NumberFormat, type Row } from "../model";
 import { readAmount } from "../numbers";
 
 // Even a missing final underscore can be supplied by an adjacent encoded carriage return.
@@ -13,13 +13,12 @@ function textCell(text: string): XLSX.CellObject {
 }
 
 /** The unit stays visible, on the side where it was written. */
-function numberCell(text: string, value: number): XLSX.CellObject {
+function numberCell(text: string, value: number, format: NumberFormat): XLSX.CellObject {
   const parts = readAmount(text);
   const unit = parts?.unit;
   if (!unit) return { t: "n", v: value };
-  const decimals = /[.,](\d+)$/.exec(parts.digits)?.[1]?.length ?? 0;
-  const isWhole = Number.isInteger(value) && unit !== "%";
-  const digits = decimals && !(isWhole && decimals === 3) ? "0." + "0".repeat(decimals) : "0";
+  const decimals = resolve(text, format)?.split(".")[1]?.length ?? 0;
+  const digits = decimals ? "0." + "0".repeat(decimals) : "0";
   if (unit === "%") return { t: "n", v: value, z: digits + "%" };
   const amount = "#,##" + digits;
   const first = parts.before.includes(unit);
@@ -61,7 +60,7 @@ export function exportXlsx(input: WorkbookInput): ArrayBuffer {
       if (column?.type === "number" && r >= start) {
         const original = source[r]?.fields[c] ?? "";
         const value = exactNumber(original, column.numbers);
-        if (value !== null) return numberCell(original, value);
+        if (value !== null) return numberCell(original, value, column.numbers);
       }
       return textCell(text);
     });

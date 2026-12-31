@@ -85,6 +85,9 @@ export const en: Dictionary<typeof fr> = {
     aboveHelp:
       "These lines come before the column headings. Excel accepts them, but an import expects the headings on the first line.",
     aboveToggle: "Remove these lines from the copy",
+    merged: "Lines swallowed by a quote",
+    mergedHelp:
+      "From line {line}, a cell holds a line break and as many separators as a full line. A quote that never closes may have joined two lines: check them in the original file.",
     rounded: "Codes already rounded by Excel",
     roundedHelp:
       "A value such as 3.60052E+12 comes from a file that was opened and saved in Excel. The last digits are no longer in the file: export it again from the original software.",
@@ -159,6 +162,7 @@ export const en: Dictionary<typeof fr> = {
     number: "Number",
     capped: "Only the first {n} columns are shown. All of them are exported.",
     kept: "Cells kept as text: {n}",
+    mixed: "Cells that are not numbers: {n}. Choose Number to convert the others.",
   },
   numbers: {
     comma: "Numbers with a comma",

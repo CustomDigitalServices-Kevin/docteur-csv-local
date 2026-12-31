@@ -17,8 +17,8 @@ function unwrap(line: string) {
   return content.replaceAll('""', "").includes('"') ? null : content.replaceAll('""', '"');
 }
 
-/** The heading names several columns, and nearly every line has the same number of cells. */
-function isTable(lines: string[], separator: Separator) {
+/** The heading names enough columns, and nearly every line has the same number of cells. */
+function isTable(lines: string[], separator: Separator, minimum: number) {
   const heading = lines[0] ?? "";
   if (!heading.includes(separator)) return false;
   // "Address (street, city)" is the name of one column: this comma belongs to the text.
@@ -27,11 +27,12 @@ function isTable(lines: string[], separator: Separator) {
   const { records } = parse(lines.slice(0, 200).join("\n"), separator, options);
   const rows = records.filter((record) => !isBlank(record)).map(({ fields }) => fields);
   const width = rows[0]?.length ?? 0;
-  if ((rows[0]?.filter(Boolean).length ?? 0) < 2 || rows.length < 2) return false;
+  if ((rows[0]?.filter(Boolean).length ?? 0) < minimum || rows.length < 2) return false;
   return rows.filter((fields) => fields.length === width).length >= rows.length * 0.9;
 }
 
-const isAnyTable = (lines: string[]) => separators.some((separator) => isTable(lines, separator));
+const isAnyTable = (lines: string[], minimum = 2) =>
+  separators.some((separator) => isTable(lines, separator, separator === "," ? minimum : 2));
 
 /**
  * Some programs put a whole line between quotes: "Nom;Ville" then reads as one cell. Returns the
@@ -53,11 +54,10 @@ export function unwrapLines(text: string) {
     if (isAnyTable(original.slice(start))) return text;
   }
   // The heading is the correct line just above the damaged ones, or the first of them.
-  const tables = [first - 1, first]
-    .filter((start) => start >= 0)
-    .map((start) => lines.slice(start));
-  if (!tables.some((table) => isAnyTable(table.map((line) => line.content ?? line.part)))) {
-    return text;
-  }
+  const read = lines.map((line) => line.content ?? line.part);
+  const belowHeading = first > 0 && isAnyTable(read.slice(first - 1));
+  // "Dupont,Jean" below Contact is a name: two columns are not enough when a line comes above.
+  const isMarked = first === 0 || /^"?sep=/i.test(lines[0]?.part ?? "");
+  if (!belowHeading && !isAnyTable(read.slice(first), isMarked ? 2 : 3)) return text;
   return parts.map((part, index) => opened[index] ?? part).join("");
 }

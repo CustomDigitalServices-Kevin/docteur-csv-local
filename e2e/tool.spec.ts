@@ -300,3 +300,28 @@ test("asks how to read uncertain numbers before writing them", async ({ page }) 
   await fits(page);
   await accessible(page);
 });
+
+test("keeps amounts as numbers around missing values, and says why a column is text", async ({
+  page,
+}) => {
+  await openApp(page);
+  await load(page, "manques.csv", "Nom;Montant;Prix\nA;12,50;1,5\nB;-;offert\nC;13,75;2,5\n");
+  await expect(page.getByTestId("columns")).toContainText(fr.columns.mixed.replace("{n}", "1"));
+  const { bytes } = await download(page, "xlsx");
+  const sheet = Object.values(read(bytes).Sheets)[0];
+  expect(utils.sheet_to_json(sheet ?? {}, { header: 1 }).slice(1)).toEqual([
+    ["A", 12.5, "1,5"],
+    ["B", "-", "offert"],
+    ["C", 13.75, "2,5"],
+  ]);
+});
+
+test("reports lines swallowed by a quote", async ({ page }) => {
+  await openApp(page);
+  const lines = ["Réf;Produit;Ville;Prix", "001;Vis;Lyon;2,10", '002;"Fleurs;Nantes;45,10'];
+  lines.push('003;Écran 24";x;7', "004;Clou;Metz;1,00");
+  await load(page, "pouce.csv", lines.join("\n"));
+  await expect(page.getByTestId("finding-merged")).toContainText(fr.rx.check);
+  await fits(page);
+  await accessible(page);
+});

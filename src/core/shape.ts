@@ -50,14 +50,23 @@ export function usualWidth(all: Record[], top = 0) {
 
 const maxTop = 20;
 
+/** With two columns, "Nom;Montant" is a heading when numbers fill one of its columns. */
+function isAboveNumbers(lines: Record[], width: number) {
+  const rows = lines.filter((record) => !isBlank(record));
+  return Array.from({ length: width }, (_, index) => index).some((index) => {
+    const numbers = rows.filter(({ fields }) => readNumber(fields[index] ?? "") !== null);
+    return numbers.length > 0 && numbers.length >= rows.length * 0.8;
+  });
+}
+
 /** Lines written above the table, such as "Export du 12/03/2025": how many records they take. */
 export function countTop(records: Record[]) {
   const width = frequentWidth(records.filter((record) => !isBlank(record)));
-  if (width < 3) return 0;
+  if (width < 2) return 0;
   const index = records
     .slice(0, maxTop + 1)
     .findIndex((record) => record.fields.length === width && isHeading(record));
-  if (index < 1) return 0;
+  if (index < 1 || (width === 2 && !isAboveNumbers(records.slice(index + 1), width))) return 0;
   const above = records.slice(0, index);
   const sparse = above.every((record) => filled(record) <= width / 2);
   return sparse && above.some(filled) ? index : 0;

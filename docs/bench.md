@@ -30,14 +30,14 @@ sans danger, la protection reste donc en place.
 
 ## Valeurs qu'Excel change en date, 31 décembre 2026
 
-81 valeurs ouvertes dans le même Excel français, par `Workbooks.Open` avec `Local` à vrai.
+Une centaine de valeurs ouvertes dans le même Excel français, par `Workbooks.Open` avec `Local` à vrai.
 
-| Lecture d'Excel | Valeurs                                                                                                                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Date            | `10-12` `1/2` `3/4` `31/12` `1-2` `12-14` `01-02` `1/32` `2-30` `1/2025` `MAR1` `SEPT2` `mars-1` `1-mars` `1mars` `JAN1` `oct-04` `AVR1` `MAI5` `JUIN3` `JUIL4` `NOV12` `12NOV` `5 mai` |
-| Heure           | `10:30` `1:2` `1:2:3`                                                                                                                                                                   |
-| Nombre          | `1E5` `1,5E3` `+5,2` `+33` `(12)` `12%` `12 %` `1 234,50 €` `€ 5` `- 5`, et ` 007` avec une espace devant                                                                               |
-| Texte gardé     | `32/12` `13/13` `30-2` `29/2` `2025-12` `1.2` `10.12` `100-200` `DEC-5` `APR1` `AOUT5` `3D` `12,50-` `1.234,56-` `$5` `12,50 EUR` `25:61`                                               |
+| Lecture d'Excel | Valeurs                                                                                                                                                                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | `10-12` `1/2` `3/4` `31/12` `1-2` `12-14` `01-02` `1/32` `2-30` `1/2025` `MAR1` `SEPT2` `mars-1` `1-mars` `1mars` `JAN1` `oct-04` `AVR1` `MAI5` `JUIN3` `JUIL4` `NOV12` `12NOV` `5 mai` `janvier1` `AVRIL1` `JUILLET4` `août5` `FÉVR3` `DÉC5` `décembre5` `janvier-2024` `5 janvier` `mars 24` |
+| Heure           | `10:30` `1:2` `1:2:3`                                                                                                                                                                                                                                                                          |
+| Nombre          | `1E5` `1,5E3` `+5,2` `+33` `(12)` `12%` `12 %` `1 234,50 €` `€ 5` `- 5`, et ` 007` avec une espace devant                                                                                                                                                                                      |
+| Texte gardé     | `MARCH1` `JULY4` `FEB1` `fevr3` `-` `32/12` `13/13` `30-2` `29/2` `2025-12` `1.2` `10.12` `100-200` `DEC-5` `APR1` `AOUT5` `3D` `12,50-` `1.234,56-` `$5` `12,50 EUR` `25:61`                                                                                                                  |
 
 L'outil signale aussi les mois anglais (`DEC5`, `APR1`), par la même règle : aucun Excel anglais n'a été essayé.
 

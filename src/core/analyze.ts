@@ -112,15 +112,16 @@ function eolCounts(text: string, records: Record[]) {
 }
 
 /**
- * A quote left open can end at the inch mark of a later line: both lines then read as one cell,
- * which holds exactly the separators of a full line.
+ * A quote left open can end at the inch mark of a later line: these lines then read as one cell,
+ * which holds at least the separators of a full line. The comma of a sentence does not count.
  */
 function mergedLines(records: Record[], separator: Separator, width: number): Finding {
   const finding = none();
-  if (width < 3) return finding;
+  if (width < 2) return finding;
+  const mark = separator === "," ? /,(?! )/ : separator;
   for (const { line, fields } of records) {
     for (const text of fields) {
-      if (!/[\r\n]/.test(text) || text.split(separator).length !== width) continue;
+      if (!/[\r\n]/.test(text) || text.split(mark).length < width) continue;
       finding.count++;
       if (finding.examples.length < maxExamples) {
         finding.examples.push({ line, before: text, after: text });

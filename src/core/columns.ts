@@ -142,7 +142,9 @@ export function describeColumns(
   const columns = tallies.map((entry, index): Column => {
     const name = (header && rows[top]?.fields[index]) || "";
     const reasons = Array.from(entry.reasons);
-    if (entry.integer && namesCode(name)) reasons.push("header");
+    // "12.10" below SKU is a code as much as "1210" is.
+    const hasNumbers = entry.integer + entry.comma + entry.point + entry.ambiguous > 0;
+    if (hasNumbers && namesCode(name)) reasons.push("header");
     const identifier = types[index] ? types[index] === "text" : reasons.length > 0;
     const numbers = formatOf(entry, uncertain);
     return { name, reasons, numbers, identifier, type: "text", textCells: 0 };

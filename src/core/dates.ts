@@ -2,7 +2,9 @@
 // English month names follow the same rule in an English Excel.
 const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const months =
-  "janv?|feb|f[ée]vr?|mars?|apr|avr|may|mai|june?|juin|july?|juil|aug|août|sept?|oct|nov|d[ée]c";
+  "jan|janv|janvier|january|feb|february|févr?|février|mar|mars|march|apr|april|avr|avril|may|mai|" +
+  "june?|juin|july?|juil|juillet|aug|august|août|sept?|septembre|september|oct|octobre|october|" +
+  "nov|novembre|november|d[ée]c|décembre|december";
 const named = new RegExp(
   `^(?:(?:${months})[-/ ]?(?:\\d{1,2}|\\d{4})|\\d{1,2}[-/ ]?(?:${months}))$`,
   "i",

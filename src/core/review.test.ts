@@ -103,3 +103,33 @@ it("reports two lines joined by an open quote and a later inch mark", () => {
   const note = head + '002;"Deux lignes\nde note";Nantes;45,10\n';
   expect(examine(note).findings.merged.count).toBe(0);
 });
+
+it("reports every way a quote can swallow lines", () => {
+  const texts = [
+    'Réf;Produit;Ville;Prix\n1;Vis;Lyon;2,10\n2;"Fleurs;Nantes;45,10\n3;Clou;Metz;1,00\n4;Écran 24";Nice;7\n5;Pince;Brest;3\n',
+    'Réf;Produit\nA1;Vis\nA2;"Fleurs\nA3;Écran 24"\nA4;Clou\n',
+    'Id;Client;Ville\n1;"Le Relais" Garage;Lyon\n2;Dupont;Nice\n3;Hôtel "Le Phare";Metz\n4;Paul;Brest\n',
+  ];
+  for (const text of texts) expect(examine(text).findings.merged.count).toBe(1);
+  const address = 'Nom,Adresse\nA,"12 rue X, bât. B\n75001 Paris, France"\nB,Lyon\n';
+  expect(examine(address).findings.merged.count).toBe(0);
+});
+
+it("keeps codes with points as text below the name of a code", () => {
+  for (const [name, code] of [
+    ["SKU", "12.10"],
+    ["SIREN", "903.904.795"],
+    ["Réf", "100.200.300"],
+    ["Code", "62.10"],
+  ]) {
+    const { columns } = examine(`${name ?? ""};Stock\n${code ?? ""};3\n`);
+    expect(columns.map(({ type }) => type)).toEqual(["text", "number"]);
+  }
+});
+
+it("opens quoted lines mixed with correct ones, but not a column of addresses", () => {
+  const mixed = 'Nom;Ville;Prix\n"A;Lyon;12,50"\nB;Nice;10\n"C;Metz;3,10"\nD;Brest;4\n';
+  expect(fields(mixed)[1]).toEqual(["A", "Lyon", "12,50"]);
+  const column = 'Adresse\n"12 rue X,75001,Paris"\n"3 rue Y,69001,Lyon"\n"8 rue Z,06000,Nice"\n';
+  expect(examine(column).findings.wrapped.count).toBe(0);
+});

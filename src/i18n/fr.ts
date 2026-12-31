@@ -86,7 +86,7 @@ export const fr = {
     aboveToggle: "Retirer ces lignes de la copie",
     merged: "Lignes avalées par un guillemet",
     mergedHelp:
-      "À partir de la ligne {line}, une cellule contient un retour à la ligne et autant de séparateurs qu'une ligne entière. Un guillemet ouvert et non refermé a pu réunir deux lignes : vérifiez-les dans le fichier d'origine.",
+      "À partir de la ligne {line}, une cellule contient un retour à la ligne et autant de séparateurs qu'une ligne entière, ou plus. Un guillemet mal placé a pu réunir plusieurs lignes : corrigez-le dans le fichier d'origine, puis redéposez le fichier.",
     rounded: "Codes déjà arrondis par Excel",
     roundedHelp:
       "Une écriture comme 3,60052E+12 vient d'un fichier ouvert puis enregistré dans Excel. Les derniers chiffres ne sont plus dans le fichier : refaites l'export depuis le logiciel d'origine.",

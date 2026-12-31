@@ -6,6 +6,9 @@ const breaks = /(\r\n|\r|\n)/;
 /** Lines that may come before the damaged ones: `sep=`, a title, a heading written correctly. */
 const maxAbove = 20;
 
+/** A cell of digits other than a year: "12 rue X,75001,Paris" is an address, not a heading. */
+const bareNumber = /(?:^|[;,\t|])\s*(?!(?:19|20)\d\d\s*(?:$|[;,\t|]))\d+(?:\.\d+)?\s*(?:$|[;,\t|])/;
+
 /** The content of a line written as one quoted cell, or null. */
 function unwrap(line: string) {
   if (!line.startsWith('"')) return null;
@@ -46,8 +49,6 @@ export function unwrapLines(text: string) {
   );
   const first = lines.findIndex(({ content }) => content !== null);
   if (first < 0 || first > maxAbove) return text;
-  const damaged = lines.slice(first);
-  if (damaged.filter(({ content }) => content !== null).length < damaged.length * 0.9) return text;
   // "a;b"; is a correct line below Nom;Ville: its first cell holds a semicolon.
   const original = lines.map(({ part }) => part);
   for (let start = 0; start <= first; start++) {
@@ -58,6 +59,7 @@ export function unwrapLines(text: string) {
   const belowHeading = first > 0 && isAnyTable(read.slice(first - 1));
   // "Dupont,Jean" below Contact is a name: two columns are not enough when a line comes above.
   const isMarked = first === 0 || /^"?sep=/i.test(lines[0]?.part ?? "");
-  if (!belowHeading && !isAnyTable(read.slice(first), isMarked ? 2 : 3)) return text;
+  const isHeading = isMarked || !bareNumber.test(read[first] ?? "");
+  if (!belowHeading && !(isHeading && isAnyTable(read.slice(first), isMarked ? 2 : 3))) return text;
   return parts.map((part, index) => opened[index] ?? part).join("");
 }

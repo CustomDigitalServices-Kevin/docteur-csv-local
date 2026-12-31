@@ -87,7 +87,7 @@ export const en: Dictionary<typeof fr> = {
     aboveToggle: "Remove these lines from the copy",
     merged: "Lines swallowed by a quote",
     mergedHelp:
-      "From line {line}, a cell holds a line break and as many separators as a full line. A quote that never closes may have joined two lines: check them in the original file.",
+      "From line {line}, a cell holds a line break and as many separators as a full line, or more. A misplaced quote may have joined several lines: fix it in the original file, then drop the file again.",
     rounded: "Codes already rounded by Excel",
     roundedHelp:
       "A value such as 3.60052E+12 comes from a file that was opened and saved in Excel. The last digits are no longer in the file: export it again from the original software.",

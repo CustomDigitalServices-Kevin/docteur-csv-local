@@ -1,5 +1,14 @@
-import { convertDecimals, damageReason, describeColumns, guessHeader } from "./columns";
-import { csvLine } from "./export/csv";
+import { convertDecimals, damageReason, describeColumns, guessHeader, isRounded } from "./columns";
+import {
+  aboveLines,
+  accentLines,
+  blankLines,
+  changedLines,
+  lostCharacters,
+  maxExamples,
+  none,
+  quoteFindings,
+} from "./evidence";
 import {
   type Column,
   DoctorError,
@@ -13,9 +22,12 @@ import {
 import { excelReading, readNumber } from "./numbers";
 import type { Decoded } from "./read/decode";
 import { repairMojibake } from "./read/mojibake";
-import { countLines, isBlank, parse, type Parsed } from "./read/parse";
+import { countLines, parse } from "./read/parse";
 import { guessSeparator, separatorLine } from "./read/separator";
 import { type Irregular, repairRows } from "./rows";
+import { countTop, usualWidth } from "./shape";
+import { cutColumns } from "./split";
+import { unwrapLines } from "./wrapped";
 
 export interface EolCount {
   crlf: number;
@@ -33,6 +45,12 @@ export interface Findings {
   undoubled: Finding;
   blank: Finding;
   codes: Finding;
+  /** Codes that Excel rounded before the file was saved. */
+  rounded: Finding;
+  /** Whole lines written as one quoted cell. */
+  wrapped: Finding;
+  /** Lines written above the table. */
+  above: Finding;
   /** Cells rewritten by the decimal choice. */
   decimals: Finding;
 }
@@ -45,6 +63,10 @@ export interface Analysis {
   sepLine: Separator | null;
   records: Record[];
   width: number;
+  /** Rows kept above the table. */
+  top: number;
+  /** Columns whose decimal comma was read as a separator. */
+  cut: number[];
   header: boolean;
   columns: Column[];
   irregular: Irregular[];
@@ -54,104 +76,6 @@ export interface Analysis {
   recordEols: EolCount;
   innerEols: EolCount;
   numberCells: { comma: number; point: number; ambiguous: number };
-}
-
-const maxExamples = 3;
-const none = (): Finding => ({ count: 0, examples: [] });
-
-/** A short extract that starts just before the first difference. */
-export function excerpt(text: string, from = 0, length = 90) {
-  const start = Math.max(0, from - 20);
-  const part = text.slice(start, start + length);
-  return (start ? "…" : "") + part + (start + length < text.length ? "…" : "");
-}
-
-function changedLines(before: string, after: string): Finding {
-  const finding = none();
-  if (before === after) return finding;
-  const old = before.split(/\r\n|\r|\n/);
-  after.split(/\r\n|\r|\n/).forEach((line, index) => {
-    const previous = old[index] ?? "";
-    if (previous === line) return;
-    finding.count++;
-    if (finding.examples.length >= maxExamples) return;
-    let at = 0;
-    while (previous[at] === line[at]) at++;
-    finding.examples.push({
-      line: index + 1,
-      before: excerpt(previous, at),
-      after: excerpt(line, at),
-    });
-  });
-  return finding;
-}
-
-/** Lines whose accents Excel shows as two characters when the UTF-8 file has no signature. */
-function accentLines(text: string, { encoding, bom }: Decoded): Finding {
-  if (encoding !== "utf-8" || bom || !/[^\0-\x7f]/.test(text)) return none();
-  const ansi = new TextDecoder("windows-1252");
-  const encoder = new TextEncoder();
-  const finding = none();
-  text.split(/\r\n|\r|\n/).forEach((line, index) => {
-    const at = line.search(/[^\0-\x7f]/);
-    if (at < 0) return;
-    finding.count++;
-    if (finding.examples.length >= maxExamples) return;
-    const after = excerpt(line, at);
-    finding.examples.push({
-      line: index + 1,
-      before: ansi.decode(encoder.encode(after.replaceAll("…", ""))),
-      after: after.replaceAll("…", ""),
-    });
-  });
-  return finding;
-}
-
-function lostCharacters(text: string): Finding {
-  const finding = none();
-  if (!text.includes("\ufffd")) return finding;
-  text.split(/\r\n|\r|\n/).forEach((line, index) => {
-    const at = line.indexOf("\ufffd");
-    if (at < 0) return;
-    finding.count++;
-    const shown = excerpt(line, at);
-    if (finding.examples.length < maxExamples) {
-      finding.examples.push({ line: index + 1, before: shown, after: shown });
-    }
-  });
-  return finding;
-}
-
-function quoteFindings(text: string, { records, issues }: Parsed, separator: Separator) {
-  const findings = { unclosed: none(), undoubled: none() };
-  const seen = new Set<string>();
-  for (const { kind, record: index } of issues) {
-    const key = kind + String(index);
-    const record = records[index];
-    if (!record || seen.has(key)) continue;
-    seen.add(key);
-    const finding = findings[kind];
-    finding.count++;
-    if (finding.examples.length >= maxExamples) continue;
-    finding.examples.push({
-      line: record.line,
-      before: excerpt(text.slice(record.start, record.end), 0, 160),
-      after: excerpt(csvLine(record.fields, separator), 0, 160),
-    });
-  }
-  return findings;
-}
-
-function blankLines(records: Record[]): Finding {
-  const finding = none();
-  for (const record of records) {
-    if (!isBlank(record)) continue;
-    finding.count++;
-    if (finding.examples.length < maxExamples) {
-      finding.examples.push({ line: record.line, before: "", after: "" });
-    }
-  }
-  return finding;
 }
 
 function countEols(text: string): EolCount {
@@ -194,10 +118,11 @@ function normalizeBreaks(rows: Row[]) {
   );
 }
 
-function inspectCells(rows: Row[], header: boolean, columns: Column[]) {
+function inspectCells(rows: Row[], start: number, columns: Column[]) {
   const codes = none();
+  const rounded = none();
   const numberCells = { comma: 0, point: 0, ambiguous: 0 };
-  for (const { line, fields } of header ? rows.slice(1) : rows) {
+  for (const { line, fields } of rows.slice(start)) {
     for (const [index, text] of fields.entries()) {
       if (!text) continue;
       const reading = readNumber(text);
@@ -207,14 +132,24 @@ function inspectCells(rows: Row[], header: boolean, columns: Column[]) {
         const settled = format === "comma" || format === "point" ? format : "ambiguous";
         numberCells[reading === "ambiguous" ? settled : reading]++;
       }
-      if (!damageReason(text)) continue;
-      const example: Example = { line, before: excelReading(text), after: text };
+      if (isRounded(text)) {
+        rounded.count++;
+        if (rounded.examples.length < maxExamples) {
+          rounded.examples.push({ line, before: text, after: text });
+        }
+      }
+      const reason = damageReason(text);
+      if (!reason) continue;
+      const example: Example =
+        reason === "date"
+          ? { line, before: text, after: text, date: true }
+          : { line, before: excelReading(text), after: text };
       // "+12" and "012" lose a character, twelve digits turn into an exponent.
       codes.count++;
       if (codes.examples.length < maxExamples) codes.examples.push(example);
     }
   }
-  return { codes, numberCells };
+  return { codes, rounded, numberCells };
 }
 
 function readRecords(text: string, separator: Separator, settings: Settings, start: number) {
@@ -228,21 +163,29 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
   const repaired = repairMojibake(decoded.text);
   const mojibake = changedLines(decoded.text, repaired);
   // A signature read with the wrong encoding comes back as U+FEFF at the start.
-  const text = (settings.mojibake ? repaired : decoded.text).replace(/^\ufeff+/, "");
+  const written = (settings.mojibake ? repaired : decoded.text).replace(/^\ufeff+/, "");
+  const opened = unwrapLines(written);
+  const text = settings.wrapped ? opened : written;
   const marker = separatorLine(text);
   const start = marker && settings.sepLine ? marker.length : 0;
   const guess = marker?.separator ?? guessSeparator(text.slice(start, start + 65536));
   const separator = settings.separator ?? guess ?? ";";
   const { all, used } = readRecords(text, separator, settings, start);
-  const { records } = used;
+  const above = countTop(used.records);
+  const records = settings.removeTop ? used.records.slice(above) : used.records;
+  const top = settings.removeTop ? 0 : above;
   if (!records.some(({ fields }) => fields.some(Boolean))) throw new DoctorError("empty");
-  const { rows: repairedRows, width, irregular } = repairRows(records, separator, settings);
+  const cut = separator === "," ? cutColumns(records.slice(top), usualWidth(records, top)) : [];
+  const layout = { top, cut };
+  const { rows: repairedRows, width, irregular } = repairRows(records, separator, settings, layout);
   const source = settings.lineEndings ? normalizeBreaks(repairedRows) : repairedRows;
-  const header = settings.header ?? guessHeader(source);
-  const columns = describeColumns(source, header, settings.types);
+  const header = settings.header ?? guessHeader(source.slice(top));
+  const columns = describeColumns(source, header, settings.types, top);
   const converted =
-    settings.decimal === "keep" ? null : convertDecimals(source, columns, header, settings.decimal);
-  const { codes, numberCells } = inspectCells(source, header, columns);
+    settings.decimal === "keep"
+      ? null
+      : convertDecimals(source, columns, header, settings.decimal, top);
+  const cells = inspectCells(source, top + Number(header), columns);
   return {
     text,
     separator,
@@ -250,6 +193,8 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
     sepLine: marker?.separator ?? null,
     records,
     width,
+    top,
+    cut,
     header,
     columns,
     irregular,
@@ -261,10 +206,13 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
       lost: lostCharacters(text),
       ...quoteFindings(text, all, separator),
       blank: blankLines(records),
-      codes,
+      codes: cells.codes,
+      rounded: cells.rounded,
+      wrapped: changedLines(written, opened),
+      above: aboveLines(text, used.records.slice(0, above)),
       decimals: { count: converted?.count ?? 0, examples: converted?.examples ?? [] },
     },
     ...eolCounts(text.slice(start), records),
-    numberCells,
+    numberCells: cells.numberCells,
   };
 }

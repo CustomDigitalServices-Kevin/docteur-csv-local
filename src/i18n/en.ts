@@ -77,6 +77,17 @@ export const en: Dictionary<typeof fr> = {
     sepLine: "sep= line at the top",
     sepLineHelp: "This first line names the separator. It is not part of the data.",
     sepLineToggle: "Remove this line",
+    wrapped: "Whole lines between quotes",
+    wrappedHelp:
+      "Each line is written as a single cell, so everything opens in the first column. The quotes around the line are removed.",
+    wrappedToggle: "Open these lines",
+    above: "Text above the table",
+    aboveHelp:
+      "These lines come before the column headings. Excel accepts them, but an import expects the headings on the first line.",
+    aboveToggle: "Remove these lines from the copy",
+    rounded: "Codes already rounded by Excel",
+    roundedHelp:
+      "A value such as 3.60052E+12 comes from a file that was opened and saved in Excel. The last digits are no longer in the file: export it again from the original software.",
     unclosed: "Quotes never closed",
     unclosedHelp:
       "A quote that opens and never closes swallows the next columns and lines. The cell is closed at the next separator.",
@@ -93,8 +104,9 @@ export const en: Dictionary<typeof fr> = {
     irregular: "Irregular lines",
     codes: "Codes Excel would damage",
     codesHelp:
-      "When Excel opens a CSV, by default it drops leading zeros, shows numbers of 12 digits or more with an exponent and keeps only 15 digits. A CSV cannot prevent it: download the XLSX workbook, where these codes are stored as text.",
+      "When Excel opens a CSV, by default it drops leading zeros, shows numbers of 12 digits or more with an exponent, keeps only 15 digits and turns a code such as 10-12 or MAR1 into a date, depending on its language. A CSV cannot prevent it: download the XLSX workbook, where these codes are stored as text.",
     codesBefore: "Read by Excel",
+    codesDate: "a date or a time",
     codesAfter: "In the workbook",
     decimals: "Regional numbers",
     decimalsHelp:
@@ -117,6 +129,9 @@ export const en: Dictionary<typeof fr> = {
     joinHelp: "Lines cut by a line break that can be joined: {n}.",
     keepShort: "Leave as is",
     keepLong: "Keep every cell",
+    decimals: "Join the decimals of {columns}",
+    decimalsHelp:
+      "Amounts such as 12,50 are cut in two by their comma, and the cells that follow are shifted. Columns: {columns}.",
     merge: "Group the surplus in “{column}”",
     cut: "Delete the surplus (data loss)",
     action: "Fix for line {line}",
@@ -151,6 +166,8 @@ export const en: Dictionary<typeof fr> = {
     plusDigits: "number with +",
     longDigits: "12 digits or more",
     exponent: "12E3 form",
+    date: "read as a date by Excel",
+    rounded: "already rounded",
     header: "identifier heading",
   },
   preview: {

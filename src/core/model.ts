@@ -44,7 +44,8 @@ export interface QuoteIssue {
 
 export type ShortAction = "pad" | "join" | "keep";
 /** `merge` glues the surplus fields into the column of that index. */
-export type LongAction = "keep" | "cut" | { merge: number };
+/** `decimals` glues back the amounts cut in two by their decimal comma. */
+export type LongAction = "keep" | "cut" | "decimals" | { merge: number };
 export type ColumnType = "text" | "number";
 
 export interface Settings {
@@ -53,6 +54,10 @@ export interface Settings {
   header: boolean | null;
   mojibake: boolean;
   sepLine: boolean;
+  /** Open the lines written as one quoted cell. */
+  wrapped: boolean;
+  /** Drop the lines written above the table. */
+  removeTop: boolean;
   unclosed: boolean;
   undoubled: boolean;
   lineEndings: boolean;
@@ -72,6 +77,8 @@ export const defaultSettings: Settings = {
   header: null,
   mojibake: false,
   sepLine: true,
+  wrapped: true,
+  removeTop: false,
   unclosed: true,
   undoubled: true,
   lineEndings: true,
@@ -86,9 +93,9 @@ export const defaultSettings: Settings = {
 /** Choices tied to a line or a column no longer apply once the file is read differently. */
 export function changeSettings(old: Settings, changes: Partial<Settings>): Settings {
   const next = { ...old, ...changes };
-  const reread = (["encoding", "separator", "sepLine", "unclosed", "undoubled"] as const).some(
-    (key) => old[key] !== next[key],
-  );
+  const reread = (
+    ["encoding", "separator", "sepLine", "wrapped", "removeTop", "unclosed", "undoubled"] as const
+  ).some((key) => old[key] !== next[key]);
   if (!reread) return next;
   return { ...next, shortRows: {}, longRows: {}, types: {}, long: "keep" };
 }
@@ -97,6 +104,8 @@ export interface Example {
   line: number;
   before: string;
   after: string;
+  /** Excel turns the text into a date or a time. */
+  date?: true;
 }
 
 export interface Finding {
@@ -104,7 +113,8 @@ export interface Finding {
   examples: Example[];
 }
 
-export type IdentifierReason = "leadingZero" | "plusDigits" | "longDigits" | "exponent" | "header";
+export type IdentifierReason =
+  "leadingZero" | "plusDigits" | "longDigits" | "exponent" | "date" | "rounded" | "header";
 export type NumberFormat = Decimal | "both" | "integer" | "ambiguous" | "none";
 
 export interface Column {

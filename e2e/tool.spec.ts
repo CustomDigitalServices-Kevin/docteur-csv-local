@@ -222,3 +222,59 @@ test("stays usable at 320 CSS pixels with a diagnosis on screen", async ({ page 
   await fits(page);
   await accessible(page);
 });
+
+test("opens quoted lines, then restores them on request", async ({ page }) => {
+  await openApp(page);
+  await load(page, "lignes.csv", '"Nom,Ville,Note"\n"Durand,Lyon,12"\n"""Petit, SA"",Nice,8"\n');
+  await expect(page.getByTestId("finding-wrapped")).toContainText(fr.rx.fixed);
+  const { bytes } = await download(page, "xlsx");
+  const sheet = Object.values(read(bytes).Sheets)[0];
+  expect(utils.sheet_to_json(sheet ?? {}, { header: 1 })).toEqual([
+    ["Nom", "Ville", "Note"],
+    ["Durand", "Lyon", 12],
+    ["Petit, SA", "Nice", 8],
+  ]);
+  await page.getByTestId("fix-wrapped").uncheck();
+  await idle(page);
+  await expect(page.getByTestId("preview")).toContainText("Durand,Lyon,12");
+});
+
+test("joins amounts cut by their comma below a title line", async ({ page }) => {
+  await openApp(page);
+  const lines = [
+    "Export du 12/03/2025",
+    "Nom,Prix,Ville",
+    "A,12,50,Lyon",
+    "B,3,20,Nice",
+    "C,4,Metz",
+  ];
+  await load(page, "prix.csv", lines.join("\n"));
+  await expect(page.getByTestId("finding-above")).toContainText(fr.rx.decide);
+  await page.getByTestId("fix-above").check();
+  await idle(page);
+  await expect(page.getByTestId("cut")).toContainText("Prix");
+  await page.getByTestId("long-all").selectOption("decimals");
+  await idle(page);
+  await expect(page.getByTestId("finding-irregular")).toContainText(fr.rx.fixed);
+  await fits(page);
+  await accessible(page);
+  const { bytes } = await download(page, "csv");
+  expect(bytes.toString("utf8")).toBe(
+    '\ufeffNom,Prix,Ville\r\nA,"12,50",Lyon\r\nB,"3,20",Nice\r\nC,4,Metz\r\n',
+  );
+});
+
+test("warns about dates and rounded codes, and writes amounts as numbers", async ({ page }) => {
+  await openApp(page);
+  const text = "Taille;EAN;Prix\n10-12;3,60052E+12;1 234,50 €\nMAR1;3,60053E+12;-2,00 €\n";
+  await load(page, "codes.csv", text);
+  await expect(page.getByTestId("finding-codes")).toContainText(fr.findings.codesDate);
+  await expect(page.getByTestId("finding-rounded")).toContainText("3,60052E+12");
+  const { bytes } = await download(page, "xlsx");
+  const sheet = Object.values(read(bytes).Sheets)[0];
+  expect(utils.sheet_to_json(sheet ?? {}, { header: 1 })[1]).toEqual([
+    "10-12",
+    "3,60052E+12",
+    1234.5,
+  ]);
+});

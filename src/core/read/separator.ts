@@ -25,6 +25,9 @@ function touchesQuotes(sample: string, separator: Separator) {
  */
 function score(sample: string, separator: Separator, disputed: boolean) {
   if (!sample.includes(separator)) return 0;
+  // "Durand, Paul" under a heading without any comma: this comma belongs to the text.
+  const [title = ""] = sample.split(/[\r\n]/, 1);
+  if (separator === "," && !title.includes(",") && !/,(?! )/.test(sample)) return 0;
   const options = { unclosed: true, undoubled: true, maxRecords: 50 };
   const { records, issues } = parse(sample, separator, options);
   const widths = records.filter((record) => !isBlank(record)).map(({ fields }) => fields.length);

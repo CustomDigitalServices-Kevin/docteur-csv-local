@@ -53,6 +53,8 @@ export interface Report extends Pick<
   | "separated"
   | "sepLine"
   | "width"
+  | "top"
+  | "cut"
   | "header"
   | "columns"
   | "findings"

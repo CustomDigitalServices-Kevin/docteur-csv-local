@@ -10,16 +10,20 @@ distribué sous [licence MIT](LICENSE).
    fichier, l'avant et l'après. Chaque correction se désactive ou se règle.
 3. Téléchargez le classeur XLSX (conseillé) ou un CSV en UTF-8 avec BOM.
 
-| Problème                  | Ce que fait l'outil                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------ |
-| Encodage                  | Reconnaît UTF-8, UTF-16 et Windows-1252, écrit de l'UTF-8 avec BOM. CP850 et Mac Roman au choix  |
-| Accents encodés deux fois | Propose la réparation avec un aperçu, ne l'applique jamais seul                                  |
-| Séparateur, ligne `sep=`  | Trouve `;` `,` tabulation ou barre verticale, vous pouvez en changer                             |
-| Guillemets                | Referme ceux qui restent ouverts, double ceux qui ne le sont pas                                 |
-| Lignes irrégulières       | Complète, recolle ou regroupe. Une case n'est supprimée que si vous le demandez                  |
-| Fins de ligne mélangées   | CRLF entre les lignes, LF dans les cellules                                                      |
-| Nombres régionaux         | Compte virgules et points, convertit sur demande, ne touche pas à une lecture incertaine (1,234) |
-| Codes et nombres longs    | Les garde en texte dans le XLSX                                                                  |
+| Problème                  | Ce que fait l'outil                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Encodage                  | Reconnaît UTF-8, UTF-16 et Windows-1252, écrit de l'UTF-8 avec BOM. CP850 et Mac Roman au choix        |
+| Accents encodés deux fois | Propose la réparation avec un aperçu, ne l'applique jamais seul                                        |
+| Séparateur, ligne `sep=`  | Trouve `;` `,` tabulation ou barre verticale, vous pouvez en changer                                   |
+| Guillemets                | Referme ceux qui restent ouverts, double ceux qui ne le sont pas                                       |
+| Lignes entre guillemets   | Ouvre les lignes écrites comme une seule cellule                                                       |
+| Décimales non protégées   | Recolle `12,50` coupé en deux dans un CSV à virgules, si une seule lecture est possible                |
+| Texte avant le tableau    | Trouve les titres de colonnes sous un « Export du… », retire ce texte sur demande                      |
+| Lignes irrégulières       | Complète, recolle ou regroupe. Une case n'est supprimée que si vous le demandez                        |
+| Fins de ligne mélangées   | CRLF entre les lignes, LF dans les cellules                                                            |
+| Nombres régionaux         | Compte virgules et points, convertit sur demande, ne touche pas à une lecture incertaine (1,234)       |
+| Codes et nombres longs    | Les garde en texte dans le XLSX, signale ceux qu'Excel change en date (10-12, MAR1) ou a déjà arrondis |
+| Montants                  | `1 234,50 €`, `12 %` et `12,50-` deviennent des nombres dans le XLSX                                   |
 
 Pour convertir les dates, supprimer les doublons ou obtenir un script Power Query, continuez avec le
 [Nettoyeur de tableaux](https://www.custom-digital-services.com/outils/nettoyeur-tableaux/?utm_source=github&utm_medium=readme&utm_campaign=docteur-csv-local).
@@ -50,6 +54,9 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
   emojis. Un « à » dont l'espace insécable a été remplacé par une espace simple est perdu.
 - Un ancien fichier DOS (CP850) ou Mac (Mac Roman) n'est pas reconnu : si les accents sont faux dans
   l'aperçu, choisissez son encodage.
+- Les montants coupés par une virgule ne se recollent seuls que s'ils ont deux décimales et si une seule
+  répartition des colonnes convient. Sinon, choisissez la colonne.
+- Un montant suivi de lettres (`12,50 EUR`) ou entre parenthèses reste en texte.
 - Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres,
   et la conversion des nombres change aussi 1.10 en 1,10 dans le CSV : choisissez Texte. Un nombre de plus
   de 15 chiffres reste en texte.
@@ -75,8 +82,10 @@ Repair in your browser a CSV file that opens badly in Excel. Free, under the [MI
 
 It handles the encoding (UTF-8, UTF-16, Windows-1252, and CP850 or Mac Roman when you choose them), accents
 encoded twice (proposed with a preview, never applied on its own), the separator and the `sep=` line, quotes
-that are not closed or not doubled, irregular lines, mixed line endings, regional numbers, and codes that
-Excel would damage. A cell is deleted only if you ask for it. To convert dates, remove duplicates or get a
+that are not closed or not doubled, whole lines written as one quoted cell, amounts cut in two by their
+decimal comma, text above the table, irregular lines, mixed line endings, regional numbers, and codes that
+Excel would damage or turn into dates (10-12, MAR1). In the XLSX, `$1,234.50`, `12 %` and `12.50-` become
+numbers. A cell is deleted only if you ask for it. To convert dates, remove duplicates or get a
 Power Query script, continue with the
 [Spreadsheet cleaner](https://www.custom-digital-services.com/en-us/outils/nettoyeur-tableaux/?utm_source=github&utm_medium=readme&utm_campaign=docteur-csv-local).
 
@@ -99,6 +108,9 @@ the interface language is stored, in `localStorage`.
   a plain space is lost.
 - An old DOS (CP850) or Mac (Mac Roman) file is not recognised: if the accents are wrong in the preview,
   choose its encoding.
+- Amounts cut by a comma are joined only when they have two decimals and when a single set of columns fits.
+  Otherwise, choose the column.
+- An amount followed by letters (`12.50 EUR`) or between parentheses stays as text.
 - Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers, and the conversion
   of numbers also turns 1.10 into 1,10 in the CSV: choose Text. A number of more than 15 digits stays as text.
 

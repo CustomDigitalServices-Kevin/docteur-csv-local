@@ -1,4 +1,5 @@
-import { type Analysis, analyze, excerpt } from "../core/analyze";
+import { type Analysis, analyze } from "../core/analyze";
+import { excerpt } from "../core/evidence";
 import { protectedCells, csvLine, exportCsv } from "../core/export/csv";
 import { exportXlsx } from "../core/export/xlsx";
 import { limits } from "../core/limits";
@@ -45,18 +46,19 @@ function irregularPage(analysis: Analysis, settings: Settings, page: number): Ir
   return { page, items };
 }
 
-function countUndecided({ irregular, records }: Analysis, settings: Settings) {
+function countUndecided({ irregular, records, rows, width }: Analysis, settings: Settings) {
   const { short, long, shortRows, longRows } = settings;
-  return irregular.filter(({ kind, record }) => {
+  return irregular.filter(({ kind, record, row }) => {
     const line = records[record]?.line ?? 0;
-    return kind === "short"
-      ? !shortRows[line] && short === defaultSettings.short
-      : !longRows[line] && long === defaultSettings.long;
+    if (kind === "short") return !shortRows[line] && short === defaultSettings.short;
+    // The decimals of this line could be glued in several ways, or in none.
+    if ((longRows[line] ?? long) === "decimals") return rows[row]?.fields.length !== width;
+    return !longRows[line] && long === defaultSettings.long;
   }).length;
 }
 
 function report(size: number, decoded: Decoded, analysis: Analysis, settings: Settings): Report {
-  const { separator, separated, sepLine, width, header, findings, columns } = analysis;
+  const { separator, separated, sepLine, width, top, cut, header, findings, columns } = analysis;
   const { recordEols, innerEols, numberCells, irregular, records, rows, text } = analysis;
   const first = records.find(({ fields }) => fields.length === width) ?? records[0];
   const formulas = protectedCells(rows);
@@ -68,7 +70,7 @@ function report(size: number, decoded: Decoded, analysis: Analysis, settings: Se
     bom: decoded.bom,
     fallback: decoded.fallback,
     invalidLine: decoded.invalidLine ?? null,
-    ...{ separator, separated, sepLine, width, header, findings },
+    ...{ separator, separated, sepLine, width, top, cut, header, findings },
     ...{ recordEols, innerEols, numberCells, short, long: irregular.length - short },
     columns: columns.slice(0, shownColumns),
     columnCount: columns.length,
@@ -113,11 +115,11 @@ interface Current {
 }
 
 function save(name: string, { analysis, settings }: Current, { output, suffix }: Export): Reply {
-  const { rows, source, columns, header } = analysis;
+  const { rows, source, columns, header, top } = analysis;
   const part =
     output.format === "csv"
       ? exportCsv(rows, { ...output, normalize: settings.lineEndings })
-      : exportXlsx({ rows, source, columns, header, sheet: output.sheet });
+      : exportXlsx({ rows, source, columns, header, top, sheet: output.sheet });
   const data = new Blob([part], { type: mime[output.format] });
   const stem = name.replace(/\.[^.]+$/, "");
   return { type: "download", name: stem + suffix + "." + output.format, data };

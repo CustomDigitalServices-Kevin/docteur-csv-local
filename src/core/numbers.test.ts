@@ -17,7 +17,16 @@ it.each([
   ["1,234", "ambiguous"],
   ["-1.234", "ambiguous"],
   ["1 234.567,8", null],
-  ["12,5 €", null],
+  ["12,5 €", "comma"],
+  ["$1,234.50", "point"],
+  ["12 %", "integer"],
+  [" 1,5 ", "comma"],
+  ["1.234,56-", "comma"],
+  ["+5,2", "comma"],
+  ["12-", null],
+  ["-5,2-", null],
+  ["€5€", null],
+  ["12,5 EUR", null],
   ["1,23,456", null],
   ["06 12 34 56 78", null],
   ["+33", null],
@@ -49,4 +58,15 @@ it("shows what Excel makes of a code", () => {
   expect(excelReading("+33639980001")).toBe("33639980001");
   // 13 digits: the General format switches to an exponent from 12 digits.
   expect(excelReading("3760123456789")).toBe("3.76E+12");
+});
+
+it("reads the sign after an amount and leaves the unit out", () => {
+  expect(canonical("1.234,56-", "comma")).toBe("-1234.56");
+  expect(canonical("-1 234,50 €", "comma")).toBe("-1234.50");
+});
+
+it("shows a code with an exponent as Excel does", () => {
+  expect(excelReading("12E3")).toBe("1.20E+04");
+  expect(excelReading("123456789012")).toBe("1.23E+11");
+  expect(excelReading(" 007")).toBe("7");
 });

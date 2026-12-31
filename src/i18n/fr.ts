@@ -76,6 +76,17 @@ export const fr = {
     sepLine: "Ligne sep= en tête",
     sepLineHelp: "Cette première ligne indique le séparateur. Elle ne fait pas partie des données.",
     sepLineToggle: "Retirer cette ligne",
+    wrapped: "Lignes entières entre guillemets",
+    wrappedHelp:
+      "Chaque ligne est écrite comme une seule cellule : tout s'ouvre dans la première colonne. Les guillemets qui entourent la ligne sont retirés.",
+    wrappedToggle: "Ouvrir ces lignes",
+    above: "Texte au-dessus du tableau",
+    aboveHelp:
+      "Ces lignes précèdent les titres des colonnes. Excel les accepte, mais un import attend les titres en première ligne.",
+    aboveToggle: "Retirer ces lignes de la copie",
+    rounded: "Codes déjà arrondis par Excel",
+    roundedHelp:
+      "Une écriture comme 3,60052E+12 vient d'un fichier ouvert puis enregistré dans Excel. Les derniers chiffres ne sont plus dans le fichier : refaites l'export depuis le logiciel d'origine.",
     unclosed: "Guillemets jamais refermés",
     unclosedHelp:
       "Un guillemet ouvert sans fin avale les colonnes et les lignes suivantes. La cellule est refermée au prochain séparateur.",
@@ -92,8 +103,9 @@ export const fr = {
     irregular: "Lignes irrégulières",
     codes: "Codes qu'Excel abîmerait",
     codesHelp:
-      "À l'ouverture d'un CSV, Excel, par défaut, retire les zéros de tête, affiche les nombres d'au moins 12 chiffres avec un exposant et ne garde que 15 chiffres. Un CSV ne peut pas l'empêcher : téléchargez le classeur XLSX, où ces codes sont stockés en texte.",
+      "À l'ouverture d'un CSV, Excel, par défaut, retire les zéros de tête, affiche les nombres d'au moins 12 chiffres avec un exposant, ne garde que 15 chiffres et change en date un code comme 10-12 ou MAR1, selon sa langue. Un CSV ne peut pas l'empêcher : téléchargez le classeur XLSX, où ces codes sont stockés en texte.",
     codesBefore: "Lu par Excel",
+    codesDate: "une date ou une heure",
     codesAfter: "Dans le classeur",
     decimals: "Nombres régionaux",
     decimalsHelp:
@@ -116,6 +128,9 @@ export const fr = {
     joinHelp: "Lignes coupées par un retour à la ligne, à recoller : {n}.",
     keepShort: "Laisser telle quelle",
     keepLong: "Garder toutes les cases",
+    decimals: "Recoller les décimales de {columns}",
+    decimalsHelp:
+      "Des montants comme 12,50 sont coupés en deux par leur virgule, et les cases suivantes sont décalées. Colonnes concernées : {columns}.",
     merge: "Regrouper le surplus dans « {column} »",
     cut: "Supprimer le surplus (perte de données)",
     action: "Correction de la ligne {line}",
@@ -150,6 +165,8 @@ export const fr = {
     plusDigits: "numéro avec +",
     longDigits: "12 chiffres ou plus",
     exponent: "forme 12E3",
+    date: "lu comme une date par Excel",
+    rounded: "déjà arrondi",
     header: "titre d'identifiant",
   },
   preview: {

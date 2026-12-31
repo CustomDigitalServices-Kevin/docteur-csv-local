@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { changeSettings, defaultSettings, type Settings } from "./model";
 import { parse } from "./read/parse";
-import { repairRows, usualWidth } from "./rows";
+import { repairRows } from "./rows";
+import { usualWidth } from "./shape";
 
 function repair(text: string, settings: Partial<Settings> = {}) {
   const { records } = parse(text, ";", { unclosed: true, undoubled: true });

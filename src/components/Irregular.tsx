@@ -27,9 +27,17 @@ function ShortChoice(props: ChoiceProps<ShortAction> & { joinable: boolean }) {
   );
 }
 
-function LongChoice(props: ChoiceProps<LongAction> & { names: string[] }) {
+/** Names of the columns whose decimal comma cut a cell in two. */
+const cutNames = (names: string[], cut: number[]) =>
+  cut.map((index) => names[index] ?? "").join(", ");
+
+function LongChoice(props: ChoiceProps<LongAction> & { names: string[]; cut: number[] }) {
   const { t } = useLocale();
-  const { label, testId, value, onChange, names } = props;
+  const { label, testId, value, onChange, names, cut } = props;
+  const columns = cutNames(names, cut);
+  const decimals = cut.length
+    ? [{ value: "decimals", label: fill(t.irregular.decimals, { columns }) }]
+    : [];
   const merges = names.map((column, index) => ({
     value: String(index),
     label: fill(t.irregular.merge, { column }),
@@ -41,11 +49,14 @@ function LongChoice(props: ChoiceProps<LongAction> & { names: string[] }) {
       value={typeof value === "object" ? String(value.merge) : value}
       options={[
         { value: "keep", label: t.irregular.keepLong },
+        ...decimals,
         ...merges,
         { value: "cut", label: t.irregular.cut },
       ]}
       onChange={(next) => {
-        onChange(next === "keep" || next === "cut" ? next : { merge: Number(next) });
+        onChange(
+          next === "keep" || next === "cut" || next === "decimals" ? next : { merge: Number(next) },
+        );
       }}
     />
   );
@@ -55,9 +66,10 @@ interface RowProps {
   item: IrregularItem;
   doctor: Doctor;
   names: string[];
+  cut: number[];
 }
 
-function RowChoice({ item, doctor, names }: RowProps) {
+function RowChoice({ item, doctor, names, cut }: RowProps) {
   const { t } = useLocale();
   const { line } = item;
   const { settings, change } = doctor;
@@ -82,6 +94,7 @@ function RowChoice({ item, doctor, names }: RowProps) {
       testId={testId}
       value={item.action}
       names={names}
+      cut={cut}
       onChange={(action) => {
         change({ longRows: { ...settings.longRows, [line]: action } });
       }}
@@ -89,7 +102,7 @@ function RowChoice({ item, doctor, names }: RowProps) {
   );
 }
 
-function RowItem({ item, doctor, names }: RowProps) {
+function RowItem({ item, doctor, names, cut }: RowProps) {
   const { t } = useLocale();
   const { line } = item;
   return (
@@ -106,7 +119,7 @@ function RowItem({ item, doctor, names }: RowProps) {
         <small>{t.after}</small>
         <ins className="code">{visible(item.after)}</ins>
       </span>
-      <RowChoice item={item} doctor={doctor} names={names} />
+      <RowChoice item={item} doctor={doctor} names={names} cut={cut} />
     </li>
   );
 }
@@ -149,7 +162,7 @@ function Pager({ report, turn }: { report: Report; turn: (page: number) => void 
 
 export function Irregular({ doctor, report }: { doctor: Doctor; report: Report }) {
   const { t } = useLocale();
-  const { short, long, width, joinable } = report;
+  const { short, long, width, joinable, cut } = report;
   const { change, settings } = doctor;
   const state = report.undecided ? "decide" : "fixed";
   const names = Array.from(
@@ -164,6 +177,9 @@ export function Irregular({ doctor, report }: { doctor: Doctor; report: Report }
       </h3>
       <p>{fill(t.irregular.help, values)}</p>
       {joinable > 0 && <p>{fill(t.irregular.joinHelp, { n: String(joinable) })}</p>}
+      {cut.length > 0 && (
+        <p data-testid="cut">{fill(t.irregular.decimalsHelp, { columns: cutNames(names, cut) })}</p>
+      )}
       <div className="fields">
         {short > 0 && (
           <ShortChoice
@@ -182,6 +198,7 @@ export function Irregular({ doctor, report }: { doctor: Doctor; report: Report }
             testId="long-all"
             value={settings.long}
             names={names}
+            cut={cut}
             onChange={(action) => {
               change({ long: action, longRows: {} });
             }}
@@ -190,7 +207,7 @@ export function Irregular({ doctor, report }: { doctor: Doctor; report: Report }
       </div>
       <ul className="examples rows">
         {report.irregular.items.map((item) => (
-          <RowItem key={item.line} item={item} doctor={doctor} names={names} />
+          <RowItem key={item.line} item={item} doctor={doctor} names={names} cut={cut} />
         ))}
       </ul>
       <Pager report={report} turn={doctor.turn} />

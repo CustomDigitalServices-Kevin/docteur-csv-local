@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { analyze, excerpt } from "./analyze";
+import { analyze } from "./analyze";
+import { excerpt } from "./evidence";
 import { defaultSettings, type Settings } from "./model";
 import { decode } from "./read/decode";
 

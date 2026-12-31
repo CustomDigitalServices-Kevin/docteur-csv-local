@@ -3,7 +3,9 @@ import type { Finding, Row, Separator } from "../model";
 // Formula protection taken from Nettoyeur de tableaux local (src/core/export/csv.ts), where the
 // choices are documented and measured in Excel.
 function risky(text: string) {
-  return /^[=+\-@＝＋－＠\t\r\n]/u.test(text) && !/^[+-]?\d[\d .,\u00a0\u202f]*$/u.test(text);
+  return (
+    /^[=+\-@＝＋－＠\t\r\n]/u.test(text) && !/^[+-]?\d[\d .,\u00a0\u202f]*[€$£%]?$/u.test(text)
+  );
 }
 
 // A reader may split the text on either foreign separator. Each one is checked on

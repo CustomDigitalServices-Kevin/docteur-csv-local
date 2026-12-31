@@ -1,6 +1,7 @@
+import { looksLikeDate } from "./dates";
 import { limits } from "./limits";
 import type { Column, Decimal, IdentifierReason, NumberFormat, Row, Settings } from "./model";
-import { canonical, readNumber, significantDigits } from "./numbers";
+import { canonical, readAmount, readNumber, significantDigits } from "./numbers";
 
 const keywords = new Set(
   "code codes cp postal zip id ids iban siret siren ean gtin isbn ref reference sku tel telephone phone mobile fax".split(
@@ -9,12 +10,21 @@ const keywords = new Set(
 );
 
 /** Codes that Excel alters when it opens a CSV, see docs/sources.md. */
-export function damageReason(text: string): IdentifierReason | null {
+export function damageReason(value: string): IdentifierReason | null {
+  // Excel ignores the spaces around a number.
+  const text = value.trim();
   // "01.11" or "00,5" is a code too: no number is written with a useless leading zero.
   if (/^-?0\d+(?:[.,]\d+)?$/.test(text)) return "leadingZero";
   if (/^\+\d+$/.test(text)) return "plusDigits";
   if (/^\d{12,}$/.test(text)) return "longDigits";
+  if (/^\d+e\d+$/i.test(text)) return "exponent";
+  if (looksLikeDate(text)) return "date";
   return null;
+}
+
+/** "3,60052E+12": Excel already rounded this code before the file was saved. */
+export function isRounded(text: string) {
+  return /^\d(?:[.,]\d+)?E\+\d\d$/.test(text);
 }
 
 function namesCode(name: string) {
@@ -47,7 +57,7 @@ function tally(rows: Row[], width: number) {
       const column = columns[c];
       if (!text || !column) continue;
       column.filled++;
-      const reason = damageReason(text) ?? (/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(text) && "exponent");
+      const reason = damageReason(text) ?? (isRounded(text) ? "rounded" : null);
       if (reason) column.reasons.add(reason);
       const reading = readNumber(text);
       if (reading) column[reading]++;
@@ -77,26 +87,33 @@ export function resolve(text: string, format: NumberFormat) {
 export function exactNumber(text: string, format: NumberFormat) {
   const digits = resolve(text, format);
   if (digits === null || significantDigits(digits) > limits.precision) return null;
-  const value = Number(digits);
+  const value = Number(readAmount(text)?.unit === "%" ? digits + "e-2" : digits);
   return Number.isFinite(value) ? value : null;
 }
 
-/** A heading holds text only. The user can override this guess. */
+const isYear = (text = "") => /^(?:19|20)\d\d$/.test(text);
+
+/** A heading holds text, or years above other values. The user can override this guess. */
 export function guessHeader(rows: Row[]) {
   const first = rows[0]?.fields ?? [];
-  const isValue = (text: string) => readNumber(text) !== null || damageReason(text) !== null;
-  return rows.length > 1 && first.some(Boolean) && !first.some(isValue);
+  const below = rows.slice(1, 50);
+  const isValue = (text: string, c: number) => {
+    if (isYear(text)) return below.some(({ fields }) => isYear(fields[c]));
+    return readNumber(text) !== null || damageReason(text) !== null;
+  };
+  return rows.length > 1 && first.some((text) => text && !isYear(text)) && !first.some(isValue);
 }
 
-export function describeColumns(rows: Row[], header: boolean, types: Settings["types"]) {
-  const data = header ? rows.slice(1) : rows;
+/** `top` counts the rows above the table: they are left out of the description. */
+export function describeColumns(rows: Row[], header: boolean, types: Settings["types"], top = 0) {
+  const data = rows.slice(top + Number(header));
   const width = rows.reduce((most, { fields }) => Math.max(most, fields.length), 0);
   const tallies = tally(data, width);
   const commas = tallies.some(({ comma }) => comma > 0);
   const points = tallies.some(({ point }) => point > 0);
   const fileWide = commas === points ? null : commas ? "comma" : "point";
   const columns = tallies.map((entry, index): Column => {
-    const name = (header && rows[0]?.fields[index]) || "";
+    const name = (header && rows[top]?.fields[index]) || "";
     const reasons = Array.from(entry.reasons);
     if (entry.integer && namesCode(name)) reasons.push("header");
     const identifier = types[index] ? types[index] === "text" : reasons.length > 0;
@@ -118,18 +135,25 @@ export function describeColumns(rows: Row[], header: boolean, types: Settings["t
 }
 
 /** Rewrite the decimal mark and drop the group marks, except in identifier columns. */
-export function convertDecimals(rows: Row[], columns: Column[], header: boolean, target: Decimal) {
+export function convertDecimals(
+  rows: Row[],
+  columns: Column[],
+  header: boolean,
+  target: Decimal,
+  top = 0,
+) {
   const converted: { line: number; before: string; after: string }[] = [];
   let count = 0;
   const output = rows.map((row, index) => {
-    if (header && index === 0) return row;
+    if (index < top + Number(header)) return row;
     let fields = row.fields;
     row.fields.forEach((text, c) => {
       const column = columns[c];
       if (!text || !column || column.identifier) return;
       const digits = resolve(text, column.numbers);
       if (digits === null) return;
-      const after = target === "comma" ? digits.replace(".", ",") : digits;
+      const { before = "", after: end = "" } = readAmount(text) ?? {};
+      const after = before + (target === "comma" ? digits.replace(".", ",") : digits) + end;
       if (after === text) return;
       if (fields === row.fields) fields = [...row.fields];
       fields[c] = after;

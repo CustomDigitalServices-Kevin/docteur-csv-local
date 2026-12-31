@@ -74,3 +74,42 @@ it("refuses what Excel cannot hold and names the cells", () => {
     expect.objectContaining({ code: "dimensions" }),
   );
 });
+
+it("writes amounts and percentages as numbers that show their unit", () => {
+  const rows = [
+    ["Prix", "Taux", "Solde", "US"],
+    ["1 234,50 €", "12,5 %", "1.234,56-", "$5"],
+    ["3 €", "7%", "2,00", "$1,5"],
+  ].map((fields, index) => ({ line: index + 1, fields, eol: "\n" as const }));
+  const columns = describeColumns(rows, true, {});
+  const book = XLSX.read(exportXlsx({ rows, source: rows, columns, header: true, sheet: "S" }), {
+    cellNF: true,
+  });
+  const cell = (address: string) => {
+    const found = book.Sheets.S?.[address] as XLSX.CellObject | undefined;
+    return [found?.t, found?.v, found?.z];
+  };
+  expect(cell("A2")).toEqual(["n", 1234.5, '#,##0.00\\ "€"']);
+  expect(cell("A3")).toEqual(["n", 3, '#,##0\\ "€"']);
+  expect(cell("B2")).toEqual(["n", 0.125, "0.00%"]);
+  expect(cell("B3")).toEqual(["n", 0.07, "0%"]);
+  expect(cell("C2").slice(0, 2)).toEqual(["n", -1234.56]);
+  expect(cell("D2")).toEqual(["n", 5, '"$"#,##0']);
+});
+
+it("keeps the lines above the table as text", () => {
+  const rows = [
+    ["2025", ""],
+    ["Nom", "Prix"],
+    ["A", "1,5"],
+  ].map((fields, index) => ({
+    line: index + 1,
+    fields,
+    eol: "\n" as const,
+  }));
+  const columns = describeColumns(rows, true, {}, 1);
+  const input = { rows, source: rows, columns, header: true, top: 1, sheet: "S" };
+  const sheet = XLSX.read(exportXlsx(input)).Sheets.S;
+  expect((sheet?.A1 as XLSX.CellObject).t).toBe("s");
+  expect((sheet?.B3 as XLSX.CellObject).v).toBe(1.5);
+});

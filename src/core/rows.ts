@@ -1,5 +1,7 @@
 import type { LongAction, Record, Row, Separator, Settings } from "./model";
 import { isBlank } from "./read/parse";
+import { usualWidth } from "./shape";
+import { repairCut } from "./split";
 
 /** A record whose field count differs from the rest of the file. */
 export interface Irregular {
@@ -10,25 +12,6 @@ export interface Irregular {
   /** Index of the output row. */
   row: number;
   joinable: boolean;
-}
-
-/** The most frequent field count. The first record wins a tie. */
-export function usualWidth(records: Record[]) {
-  const counts = new Map<number, number>();
-  for (const record of records) {
-    if (isBlank(record)) continue;
-    counts.set(record.fields.length, (counts.get(record.fields.length) ?? 0) + 1);
-  }
-  let width = 1;
-  let best = 0;
-  // A Map keeps the insertion order, so the first count seen stays on equality.
-  for (const [candidate, count] of counts) {
-    if (count > best) {
-      width = candidate;
-      best = count;
-    }
-  }
-  return width;
 }
 
 /**
@@ -59,8 +42,21 @@ function join(records: Record[], start: number, end: number) {
   return fields;
 }
 
-function shorten(fields: string[], width: number, action: LongAction, separator: Separator) {
+export interface Layout {
+  /** Records above the table, left as they are. */
+  top: number;
+  /** Columns whose decimal comma was read as a separator. */
+  cut: number[];
+}
+
+function shorten(
+  fields: string[],
+  width: number,
+  action: LongAction,
+  { separator, cut }: { separator: Separator; cut: number[] },
+) {
   if (action === "keep") return fields;
+  if (action === "decimals") return repairCut(fields, width, cut) ?? fields;
   if (action === "cut") return fields.slice(0, width);
   const surplus = fields.length - width;
   const at = Math.min(action.merge, width - 1);
@@ -68,22 +64,28 @@ function shorten(fields: string[], width: number, action: LongAction, separator:
   return [...fields.slice(0, at), merged, ...fields.slice(at + surplus + 1)];
 }
 
-export function repairRows(records: Record[], separator: Separator, settings: Settings) {
-  const width = usualWidth(records);
+export function repairRows(
+  records: Record[],
+  separator: Separator,
+  settings: Settings,
+  { top, cut }: Layout = { top: 0, cut: [] },
+) {
+  const width = usualWidth(records, top);
   const rows: Row[] = [];
   const irregular: Irregular[] = [];
   for (let i = 0; i < records.length; i++) {
     const record = records[i];
     if (!record) break;
     const { line, fields } = record;
-    if (isBlank(record) || fields.length === width) {
+    if (i < top || isBlank(record) || fields.length === width) {
       rows.push({ line, fields, eol: record.eol });
       continue;
     }
     if (fields.length > width) {
       const action = settings.longRows[line] ?? settings.long;
       irregular.push({ kind: "long", record: i, last: i, row: rows.length, joinable: false });
-      rows.push({ line, fields: shorten(fields, width, action, separator), eol: record.eol });
+      const output = shorten(fields, width, action, { separator, cut });
+      rows.push({ line, fields: output, eol: record.eol });
       continue;
     }
     const action = settings.shortRows[line] ?? settings.short;

@@ -13,12 +13,12 @@ const local = (name) => fileURLToPath(new URL(name, import.meta.url));
 
 // Fictional rows. The formulas are harmless sums.
 const source = [
-  "Code;Client;Date;Numéro long;Téléphone;Montant;Note",
-  '00127;Société Éclair;25/12/2025;1234567890123456789;+33639980001;1234,50;"Pain; ""bio"""',
-  "00128;Zoë Müller;2025-12-25;123456789012;+33639980002;89,90;=1+1",
-  "00129;Cœur & Forêt €;01/02/2026;1234567890123456;+33639980003;450,00;+1+1",
-  "00130;Garage Nîmes;03/04/2026;9876543210987654;+33639980004;78,25;-2+3",
-  "00131;Atelier Ça;05/06/2026;1111222233334444;+33639980005;64,00;@SUM(1)",
+  "Code;Client;Date;Numéro long;Téléphone;Montant;Note;Taille;Prix;Taux;Solde",
+  '00127;Société Éclair;25/12/2025;1234567890123456789;+33639980001;1234,50;"Pain; ""bio""";10-12;1 234,50 €;12,5 %;12,50-',
+  "00128;Zoë Müller;2025-12-25;123456789012;+33639980002;89,90;=1+1;MAR1;-3,20 €;7 %;1.234,56-",
+  "00129;Cœur & Forêt €;01/02/2026;1234567890123456;+33639980003;450,00;+1+1;1/2;5 €;0,5 %;2,00",
+  "00130;Garage Nîmes;03/04/2026;9876543210987654;+33639980004;78,25;-2+3;12NOV;6 €;100 %;3,00",
+  "00131;Atelier Ça;05/06/2026;1111222233334444;+33639980005;64,00;@SUM(1);16:9;7,10 €;1 %;4,00",
 ].join("\r\n");
 
 const text = (value) => ({ value, formula: false, type: "String" });
@@ -37,6 +37,9 @@ const promised = {
     F2: number(1234.5),
     F6: number(64),
     ...mapText({ G3: "=1+1", G4: "+1+1", G5: "-2+3", G6: "@SUM(1)" }),
+    ...mapText({ H2: "10-12", H3: "MAR1", H4: "1/2", H5: "12NOV", H6: "16:9" }),
+    ...{ I2: number(1234.5), I3: number(-3.2), J2: number(0.125), J3: number(0.07) },
+    ...{ K2: number(-12.5), K3: number(-1234.56) },
   },
   "protected.csv": {
     ...mapText(readable),
@@ -55,6 +58,11 @@ const damage = {
   D3: number(123456789012),
   D4: number(1234567890123450),
   E2: number(33639980001),
+  // The day depends on the year of the test: only the type is compared.
+  ...Object.fromEntries(["H2", "H3", "H4", "H5", "H6"].map((ref) => [ref, { type: "Double" }])),
+  I2: number(1234.5),
+  J2: number(0.125),
+  ...mapText({ K2: "12,50-" }),
 };
 const announced = {
   "protected.csv": damage,

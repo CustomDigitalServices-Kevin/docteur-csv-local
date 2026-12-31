@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { exactNumber } from "../columns";
 import { limits } from "../limits";
 import { type Column, DoctorError, type Row } from "../model";
+import { readAmount } from "../numbers";
 
 // Even a missing final underscore can be supplied by an adjacent encoded carriage return.
 const escape = (text: string) => text.replace(/_(?=x[0-9a-f]{4})/gi, "_x005F_");
@@ -11,12 +12,28 @@ function textCell(text: string): XLSX.CellObject {
   return { t: "s", v: escape(text), z: "@" };
 }
 
+/** The unit stays visible, on the side where it was written. */
+function numberCell(text: string, value: number): XLSX.CellObject {
+  const parts = readAmount(text);
+  const unit = parts?.unit;
+  if (!unit) return { t: "n", v: value };
+  const digits = Number.isInteger(unit === "%" ? Number((value * 100).toFixed(10)) : value)
+    ? "0"
+    : "0.00";
+  if (unit === "%") return { t: "n", v: value, z: digits + "%" };
+  const amount = "#,##" + digits;
+  const first = parts.before.includes(unit);
+  return { t: "n", v: value, z: first ? `"${unit}"${amount}` : `${amount}\\ "${unit}"` };
+}
+
 export interface WorkbookInput {
   rows: Row[];
   /** Rows before the decimal conversion: the numbers are read from them. */
   source: Row[];
   columns: Column[];
   header: boolean;
+  /** Rows above the table. */
+  top?: number;
   sheet: string;
 }
 
@@ -35,23 +52,25 @@ function checkSize({ rows, columns }: WorkbookInput) {
 
 export function exportXlsx(input: WorkbookInput): ArrayBuffer {
   checkSize(input);
-  const { rows, source, columns, header } = input;
+  const { rows, source, columns, header, top = 0 } = input;
+  const start = top + Number(header);
   const cells = (r: number) =>
     (rows[r]?.fields ?? []).map((text, c): XLSX.CellObject | null => {
       if (!text) return null;
       const column = columns[c];
-      if (column?.type === "number" && !(header && r === 0)) {
-        const value = exactNumber(source[r]?.fields[c] ?? "", column.numbers);
-        if (value !== null) return { t: "n", v: value };
+      if (column?.type === "number" && r >= start) {
+        const original = source[r]?.fields[c] ?? "";
+        const value = exactNumber(original, column.numbers);
+        if (value !== null) return numberCell(original, value);
       }
       return textCell(text);
     });
   const sheet = XLSX.utils.sheet_new({ dense: true });
   // Batches bound the number of temporary row arrays.
-  for (let start = 0; start < rows.length; start += 1024) {
-    const length = Math.min(1024, rows.length - start);
-    const batch = Array.from({ length }, (_, index) => cells(start + index));
-    XLSX.utils.sheet_add_aoa(sheet, batch, { origin: start });
+  for (let origin = 0; origin < rows.length; origin += 1024) {
+    const length = Math.min(1024, rows.length - origin);
+    const batch = Array.from({ length }, (_, index) => cells(origin + index));
+    XLSX.utils.sheet_add_aoa(sheet, batch, { origin });
   }
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, input.sheet);

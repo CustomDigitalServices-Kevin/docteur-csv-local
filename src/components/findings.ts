@@ -6,7 +6,8 @@ import type { ShownExample } from "./Examples";
 import type { Report } from "../workers/protocol";
 
 export type State = "fixed" | "decide" | "check" | "off";
-type Toggle = "mojibake" | "sepLine" | "unclosed" | "undoubled" | "lineEndings";
+type Toggle =
+  "mojibake" | "sepLine" | "wrapped" | "removeTop" | "unclosed" | "undoubled" | "lineEndings";
 
 export interface Entry {
   id: string;
@@ -162,12 +163,59 @@ function codesEntry({ report, t, language }: Input): Entry | null {
     count: fill(t.rx.cells, { n: String(count) }),
     total: count,
     cells: true,
-    examples: examples.map(({ before, ...example }) => ({
+    examples: examples.map(({ before, date, ...example }) => ({
       ...example,
-      before: language === "fr" ? before.replace(".", ",") : before,
+      before: date ? t.findings.codesDate : language === "fr" ? before.replace(".", ",") : before,
     })),
     headings: [t.findings.codesBefore, t.findings.codesAfter],
   };
+}
+
+function roundedEntry({ report, t }: Input): Entry | null {
+  const { count, examples } = report.findings.rounded;
+  if (!count) return null;
+  return {
+    id: "rounded",
+    state: "check",
+    title: t.findings.rounded,
+    help: [t.findings.roundedHelp],
+    count: fill(t.rx.cells, { n: String(count) }) + " " + examples.map((e) => e.before).join(" ; "),
+  };
+}
+
+function layoutEntries({ report, t }: Input): (Entry | null)[] {
+  const { findings, settings } = report;
+  const { wrapped, above } = findings;
+  const count = (n: number) => fill(t.rx.count, { n: String(n) });
+  return [
+    wrapped.count
+      ? {
+          id: "wrapped",
+          state: settings.wrapped ? "fixed" : "off",
+          title: t.findings.wrapped,
+          help: [t.findings.wrappedHelp],
+          count: count(wrapped.count),
+          total: wrapped.count,
+          examples: wrapped.examples,
+          toggle: { key: "wrapped", label: t.findings.wrappedToggle },
+        }
+      : null,
+    above.count
+      ? {
+          id: "above",
+          state: settings.removeTop ? "fixed" : "decide",
+          title: t.findings.above,
+          help: [t.findings.aboveHelp],
+          count: count(above.count),
+          total: above.count,
+          examples: above.examples.map((example) => ({
+            ...example,
+            after: settings.removeTop ? t.removed : example.after,
+          })),
+          toggle: { key: "removeTop", label: t.findings.aboveToggle },
+        }
+      : null,
+  ];
 }
 
 function decimalsEntry({ report, t }: Input): Entry | null {
@@ -202,10 +250,13 @@ function blankEntry({ report, t }: Input): Entry | null {
 }
 
 export function listEntries(input: Input): Entry[] {
-  const values = [codesEntry(input), decimalsEntry(input), blankEntry(input)];
-  return [...encodingEntries(input), ...structureEntries(input), ...values].filter(
-    (entry) => entry !== null,
-  );
+  const values = [codesEntry(input), roundedEntry(input), decimalsEntry(input), blankEntry(input)];
+  return [
+    ...encodingEntries(input),
+    ...layoutEntries(input),
+    ...structureEntries(input),
+    ...values,
+  ].filter((entry) => entry !== null);
 }
 
 /** Names of the checks that found nothing. */

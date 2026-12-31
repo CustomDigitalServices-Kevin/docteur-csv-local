@@ -25,7 +25,7 @@ export const fr = {
     encoding: "Encodage",
     auto: "Automatique",
     separator: "Séparateur",
-    header: "La première ligne contient les titres",
+    header: "La première ligne du tableau contient les titres",
     cut: "Première ligne complète, telle qu'elle est découpée",
     single: "Aucun séparateur trouvé : le fichier est lu comme une seule colonne.",
     size: "Lignes : {rows}. Colonnes : {columns}. Taille : {size} Ko.",

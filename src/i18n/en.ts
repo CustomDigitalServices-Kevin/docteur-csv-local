@@ -27,7 +27,7 @@ export const en: Dictionary<typeof fr> = {
     encoding: "Encoding",
     auto: "Automatic",
     separator: "Separator",
-    header: "The first line holds the headings",
+    header: "The first line of the table holds the headings",
     cut: "First complete line, as it is split",
     single: "No separator found: the file is read as a single column.",
     size: "Rows: {rows}. Columns: {columns}. Size: {size} KB.",

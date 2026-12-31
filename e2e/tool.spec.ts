@@ -250,6 +250,8 @@ test("joins amounts cut by their comma below a title line", async ({ page }) => 
   ];
   await load(page, "prix.csv", lines.join("\n"));
   await expect(page.getByTestId("finding-above")).toContainText(fr.rx.decide);
+  await expect(page.getByTestId("preview").locator("thead")).toContainText("Prix");
+  await expect(page.getByTestId("preview").locator("tbody")).toContainText("Export du");
   await page.getByTestId("fix-above").check();
   await idle(page);
   await expect(page.getByTestId("cut")).toContainText("Prix");

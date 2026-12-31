@@ -4,10 +4,11 @@ import type { Report } from "../workers/protocol";
 
 function PreviewTable({ report }: { report: Report }) {
   const { t, language } = useLocale();
-  const { preview, header, rowCount } = report;
+  const { preview, header, rowCount, top } = report;
   const width = preview.reduce((most, { fields }) => Math.max(most, fields.length), 0);
-  const body = header ? preview.slice(1) : preview;
-  const headings = header ? (preview[0]?.fields ?? []) : [];
+  // The lines kept above the table stay in the list, before the data.
+  const body = header ? preview.filter((_, index) => index !== top) : preview;
+  const headings = header ? (preview[top]?.fields ?? []) : [];
   const total = rowCount - (header ? 1 : 0);
   const name = (index: number) =>
     headings[index] || fill(t.columns.unnamed, { n: String(index + 1) });

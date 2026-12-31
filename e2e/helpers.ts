@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -21,4 +22,21 @@ export async function accessible(page: Page) {
   expect(violations.map((item) => item.id + " " + item.nodes.map((n) => n.html).join())).toEqual(
     [],
   );
+}
+
+export async function idle(page: Page) {
+  await expect(page.getByTestId("status")).toHaveAttribute("data-busy", "false");
+}
+
+export async function download(page: Page, format: "csv" | "xlsx") {
+  const event = page.waitForEvent("download");
+  await page.getByTestId("export-" + format).click();
+  const file = await event;
+  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) };
+}
+
+export async function load(page: Page, name: string, content: Buffer | string) {
+  const buffer = typeof content === "string" ? Buffer.from(content) : content;
+  await page.getByTestId("file").setInputFiles({ name, mimeType: "text/csv", buffer });
+  await idle(page);
 }

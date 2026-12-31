@@ -54,15 +54,18 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
   emojis. Un « à » dont l'espace insécable a été remplacé par une espace simple est perdu.
 - Un ancien fichier DOS (CP850) ou Mac (Mac Roman) n'est pas reconnu : si les accents sont faux dans
   l'aperçu, choisissez son encodage.
-- Les montants coupés par une virgule ne se recollent seuls que s'ils ont deux décimales et si une seule
-  répartition des colonnes convient. Sinon, choisissez la colonne.
+- Les montants coupés par une virgule sont proposés à la réparation si une seule répartition des colonnes
+  convient à toutes les lignes trop longues. Sinon, l'outil propose seulement de regrouper des cases.
 - `1,234` ou `1.234` peut valoir 1234 ou 1 et 234 millièmes. Si la colonne ne tranche pas, il reste en
   texte et l'outil demande comment le lire.
 - Une colonne de nombres garde ce type si ses exceptions sont des valeurs absentes (`-`, `N/A`), laissées en
   texte. Un autre mot met la colonne en texte : choisissez Nombre pour convertir le reste.
+- Des lignes entre guillemets sous un titre peuvent être de simples valeurs (`"Dupont,Jean"`) : l'outil
+  demande avant de les ouvrir.
 - Un montant suivi de lettres (`12,50 EUR`) ou entre parenthèses reste en texte.
-- Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres,
-  et la conversion des nombres change aussi 1.10 en 1,10 dans le CSV : choisissez Texte. Un nombre de plus
+- Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres :
+  1.10 garde ses deux décimales à l'écran mais vaut 1.1 pour une recherche, et la conversion des nombres le
+  change en 1,10 dans le CSV. Choisissez Texte. Un nombre de plus
   de 15 chiffres reste en texte.
 
 ### Installation
@@ -100,7 +103,8 @@ the interface language is stored, in `localStorage`.
 
 ### Known limits
 
-- 32 MiB and 2 million cells. The table above gives the timings measured on December 23, 2026.
+- 32 MiB and 2 million cells. A file of 249,000 lines and 20 MB is read in about 4 s and saved as
+  XLSX in about 6 s (Chromium, December 31, 2026, details in the French table).
 - A CSV carries no types: by default Excel drops leading zeros from it. Use the XLSX.
 - Formula protection adds a visible apostrophe. It comes from the Spreadsheet cleaner, with the same
   limit: a formula split across two neighbouring cells is not detected.
@@ -112,15 +116,18 @@ the interface language is stored, in `localStorage`.
   a plain space is lost.
 - An old DOS (CP850) or Mac (Mac Roman) file is not recognised: if the accents are wrong in the preview,
   choose its encoding.
-- Amounts cut by a comma are joined only when they have two decimals and when a single set of columns fits.
-  Otherwise, choose the column.
+- A repair of the amounts cut by a comma is proposed when a single set of columns fits every line that is
+  too long. Otherwise, the tool only offers to group cells.
 - `1,234` or `1.234` can be 1234 or 1 and 234 thousandths. When its column does not settle it, it stays as
   text and the tool asks how to read it.
 - A column of numbers keeps its type when the exceptions are missing values (`-`, `N/A`), left as text. Any
   other word turns the column into text: choose Number to convert the rest.
+- Lines between quotes below a title may be plain values (`"Smith,John"`): the tool asks before it opens
+  them.
 - An amount followed by letters (`12.50 EUR`) or between parentheses stays as text.
-- Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers, and the conversion
-  of numbers also turns 1.10 into 1,10 in the CSV: choose Text. A number of more than 15 digits stays as text.
+- Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers: 1.10 keeps its two
+  decimals on screen but equals 1.1 in a lookup, and the conversion of numbers turns it into 1,10 in the CSV.
+  Choose Text. A number of more than 15 digits stays as text.
 
 ### Installation
 

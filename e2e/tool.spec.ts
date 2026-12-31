@@ -291,10 +291,10 @@ test("asks how to read uncertain numbers before writing them", async ({ page }) 
     return utils.sheet_to_json<unknown[]>(sheet ?? {}, { header: 1 })[1]?.[1];
   };
   expect(await weight()).toBe("1.234");
-  await page.getByTestId("uncertain").selectOption("thousands");
+  await page.getByTestId("uncertain-thousands").click();
   await idle(page);
   expect(await weight()).toBe(1234);
-  await page.getByTestId("uncertain").selectOption("fraction");
+  await page.getByTestId("uncertain-fraction").click();
   await idle(page);
   expect(await weight()).toBe(1.234);
   await fits(page);

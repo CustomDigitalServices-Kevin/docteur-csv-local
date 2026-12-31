@@ -96,7 +96,8 @@ export const fr = {
       "Dans une cellule entre guillemets, un guillemet doit être écrit deux fois. Sans correction, la cellule se referme au premier guillemet.",
     undoubledToggle: "Doubler ces guillemets",
     eol: "Fins de ligne mélangées",
-    eolHelp: "Certains logiciels coupent mal un fichier qui mélange plusieurs fins de ligne.",
+    eolHelp:
+      "Certains logiciels coupent mal un fichier qui mélange plusieurs fins de ligne, ou dont les cellules contiennent un CR.",
     eolRecords: "Entre les lignes",
     eolInner: "Dans les cellules",
     eolToggle: "Uniformiser : CRLF entre les lignes, LF dans les cellules",
@@ -111,7 +112,13 @@ export const fr = {
     decimalsHelp:
       "Cellules avec virgule décimale : {comma}. Avec point décimal : {point}. De lecture incertaine : {ambiguous}.",
     ambiguousHelp:
-      "« 1,234 » vaut 1,234 en français et 1234 en anglais. Le reste de la colonne ou du fichier ne permet pas de trancher : ces cellules ne sont pas converties.",
+      "« 1,234 » vaut 1,234 en français et 1234 en anglais. Le reste de la colonne ne permet pas de trancher : ces cellules restent en texte tant que vous ne choisissez pas.",
+    uncertainSelect: "Lecture des nombres incertains",
+    uncertain: {
+      keep: "Laisser en texte",
+      thousands: "Milliers : 1,234 vaut 1234",
+      fraction: "Décimales : 1,234 vaut 1 et 234 millièmes",
+    },
     decimalsSelect: "Écriture des nombres dans la copie CSV",
     keep: "Laisser tel quel",
     comma: "Virgule décimale (Excel en français)",
@@ -158,6 +165,8 @@ export const fr = {
     both: "Nombres à virgule et à point",
     integer: "Nombres entiers",
     ambiguous: "Nombres de lecture incertaine",
+    thousands: "Nombres avec séparateur de milliers",
+    fraction: "Nombres à trois décimales",
     none: "Texte",
   },
   reasons: {

@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import { describeColumns } from "../columns";
-import type { Row, Settings } from "../model";
+import { defaultSettings, type Row, type Settings } from "../model";
 import { exportXlsx } from "./xlsx";
 
 function workbook(fields: string[][], types: Settings["types"] = {}, header = true) {
   const rows = fields.map((list, index): Row => ({ line: index + 1, fields: list, eol: "\n" }));
-  const columns = describeColumns(rows, header, types);
+  const columns = describeColumns(rows, header, { ...defaultSettings, types });
   const data = exportXlsx({ rows, source: rows, columns, header, sheet: "Données" });
   const book = XLSX.read(data, { cellNF: true });
   expect(book.SheetNames).toEqual(["Données"]);
@@ -81,7 +81,7 @@ it("writes amounts and percentages as numbers that show their unit", () => {
     ["1 234,50 €", "12,5 %", "1.234,56-", "$5"],
     ["3 €", "7%", "2,00", "$1,5"],
   ].map((fields, index) => ({ line: index + 1, fields, eol: "\n" as const }));
-  const columns = describeColumns(rows, true, {});
+  const columns = describeColumns(rows, true, defaultSettings);
   const book = XLSX.read(exportXlsx({ rows, source: rows, columns, header: true, sheet: "S" }), {
     cellNF: true,
   });
@@ -91,7 +91,7 @@ it("writes amounts and percentages as numbers that show their unit", () => {
   };
   expect(cell("A2")).toEqual(["n", 1234.5, '#,##0.00\\ "€"']);
   expect(cell("A3")).toEqual(["n", 3, '#,##0\\ "€"']);
-  expect(cell("B2")).toEqual(["n", 0.125, "0.00%"]);
+  expect(cell("B2")).toEqual(["n", 0.125, "0.0%"]);
   expect(cell("B3")).toEqual(["n", 0.07, "0%"]);
   expect(cell("C2").slice(0, 2)).toEqual(["n", -1234.56]);
   expect(cell("D2")).toEqual(["n", 5, '"$"#,##0']);
@@ -107,7 +107,7 @@ it("keeps the lines above the table as text", () => {
     fields,
     eol: "\n" as const,
   }));
-  const columns = describeColumns(rows, true, {}, 1);
+  const columns = describeColumns(rows, true, defaultSettings, 1);
   const input = { rows, source: rows, columns, header: true, top: 1, sheet: "S" };
   const sheet = XLSX.read(exportXlsx(input)).Sheets.S;
   expect((sheet?.A1 as XLSX.CellObject).t).toBe("s");

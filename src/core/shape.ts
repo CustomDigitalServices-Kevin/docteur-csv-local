@@ -9,7 +9,12 @@ const isYear = (text: string) => /^(?:19|20)\d\d$/.test(text);
 /** Every cell holds a name, or a year next to a name: a heading, not a line of data. */
 function isHeading({ fields }: Record) {
   const isName = (text: string) => text.trim() !== "" && readNumber(text) === null;
-  return fields.some(isName) && fields.every((text) => isName(text) || isYear(text));
+  // The column of row numbers often has no name.
+  const isEmptyFirst = (text: string, index: number) => index === 0 && !text.trim();
+  return (
+    fields.some(isName) &&
+    fields.every((text, index) => isName(text) || isYear(text) || isEmptyFirst(text, index))
+  );
 }
 
 /** The most frequent field count. The first record wins a tie. */

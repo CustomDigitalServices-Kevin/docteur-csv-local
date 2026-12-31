@@ -62,6 +62,8 @@ export interface Settings {
   undoubled: boolean;
   lineEndings: boolean;
   decimal: Decimal | "keep";
+  /** How to read "1,234" when its column does not tell. */
+  uncertain: Uncertain;
   short: ShortAction;
   long: LongAction;
   /** Choices for single rows, keyed by physical line. */
@@ -83,6 +85,7 @@ export const defaultSettings: Settings = {
   undoubled: true,
   lineEndings: true,
   decimal: "keep",
+  uncertain: "keep",
   short: "pad",
   long: "keep",
   shortRows: {},
@@ -115,7 +118,10 @@ export interface Finding {
 
 export type IdentifierReason =
   "leadingZero" | "plusDigits" | "longDigits" | "exponent" | "date" | "rounded" | "header";
-export type NumberFormat = Decimal | "both" | "integer" | "ambiguous" | "none";
+/** `thousands` and `fraction` are the two readings of "1,234" that the user can choose. */
+export type Uncertain = "keep" | "thousands" | "fraction";
+export type NumberFormat =
+  Decimal | "both" | "integer" | "ambiguous" | "thousands" | "fraction" | "none";
 
 export interface Column {
   name: string;

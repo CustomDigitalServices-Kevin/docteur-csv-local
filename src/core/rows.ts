@@ -1,7 +1,7 @@
 import type { LongAction, Record, Row, Separator, Settings } from "./model";
 import { isBlank } from "./read/parse";
 import { usualWidth } from "./shape";
-import { repairCut } from "./split";
+import { type Cut, repairCut } from "./split";
 
 /** A record whose field count differs from the rest of the file. */
 export interface Irregular {
@@ -45,15 +45,14 @@ function join(records: Record[], start: number, end: number) {
 export interface Layout {
   /** Records above the table, left as they are. */
   top: number;
-  /** Columns whose decimal comma was read as a separator. */
-  cut: number[];
+  cut: Cut;
 }
 
 function shorten(
   fields: string[],
   width: number,
   action: LongAction,
-  { separator, cut }: { separator: Separator; cut: number[] },
+  { separator, cut }: { separator: Separator; cut: Cut },
 ) {
   if (action === "keep") return fields;
   if (action === "decimals") return repairCut(fields, width, cut) ?? fields;
@@ -68,7 +67,7 @@ export function repairRows(
   records: Record[],
   separator: Separator,
   settings: Settings,
-  { top, cut }: Layout = { top: 0, cut: [] },
+  { top, cut }: Layout = { top: 0, cut: { columns: [], cents: false } },
 ) {
   const width = usualWidth(records, top);
   const rows: Row[] = [];

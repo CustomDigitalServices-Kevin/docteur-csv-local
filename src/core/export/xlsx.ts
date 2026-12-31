@@ -17,9 +17,9 @@ function numberCell(text: string, value: number): XLSX.CellObject {
   const parts = readAmount(text);
   const unit = parts?.unit;
   if (!unit) return { t: "n", v: value };
-  const digits = Number.isInteger(unit === "%" ? Number((value * 100).toFixed(10)) : value)
-    ? "0"
-    : "0.00";
+  const decimals = /[.,](\d+)$/.exec(parts.digits)?.[1]?.length ?? 0;
+  const isWhole = Number.isInteger(value) && unit !== "%";
+  const digits = decimals && !(isWhole && decimals === 3) ? "0." + "0".repeat(decimals) : "0";
   if (unit === "%") return { t: "n", v: value, z: digits + "%" };
   const amount = "#,##" + digits;
   const first = parts.before.includes(unit);

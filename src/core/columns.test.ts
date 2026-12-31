@@ -6,7 +6,7 @@ import {
   exactNumber,
   guessHeader,
 } from "./columns";
-import type { Row } from "./model";
+import { defaultSettings, type Row, type Settings } from "./model";
 
 const table = (...rows: string[][]): Row[] =>
   rows.map((fields, index) => ({ line: index + 1, fields, eol: "\n" }));
@@ -28,7 +28,7 @@ it("keeps codes with a leading zero before a decimal mark as text", () => {
     ["01.11", "01.500", "0.5"],
     ["10.20", "10.250", "-0.25"],
   );
-  const columns = describeColumns(rows, true, {});
+  const columns = describeColumns(rows, true, defaultSettings);
   expect(columns.map(({ type }) => type)).toEqual(["text", "text", "number"]);
   expect(convertDecimals(rows, columns, true, "comma").rows[1]?.fields).toEqual([
     "01.11",
@@ -43,7 +43,7 @@ it("types columns: identifiers and mixed content stay text, numbers become numbe
     ["75001", "1 234,50", "12,5", "", "12", "12E3"],
     ["33000", "8", "n/c", "", "13", "14"],
   );
-  const columns = describeColumns(rows, true, {});
+  const columns = describeColumns(rows, true, defaultSettings);
   expect(columns.map(({ type }) => type)).toEqual([
     "text",
     "number",
@@ -65,23 +65,28 @@ it("types columns: identifiers and mixed content stay text, numbers become numbe
 
 it("lets the user choose the type of a column", () => {
   const rows = table(["A", "B"], ["007", "1,5"]);
-  const columns = describeColumns(rows, true, { 0: "number", 1: "text" });
+  const columns = describeColumns(rows, true, {
+    ...defaultSettings,
+    types: { 0: "number", 1: "text" },
+  });
   expect(columns.map(({ type, identifier }) => [type, identifier])).toEqual([
     ["number", false],
     ["text", true],
   ]);
 });
 
-it("settles an ambiguous cell with its column, then with the file, otherwise never", () => {
-  const byColumn = describeColumns(table(["1,234"], ["2,5"]), false, {});
+it("settles an ambiguous cell with its column or with the user, never with another column", () => {
+  const byColumn = describeColumns(table(["1,234"], ["2,5"]), false, defaultSettings);
   expect(byColumn[0]).toMatchObject({ numbers: "comma", type: "number" });
-  const byFile = describeColumns(table(["1,234", "2.5"]), false, {});
-  expect(byFile[0]).toMatchObject({ numbers: "point", type: "number" });
+  const apart = describeColumns(table(["1,234", "2.5"]), false, defaultSettings);
+  expect(apart[0]).toMatchObject({ numbers: "ambiguous", type: "text" });
+  expect(exactNumber("1,234", "thousands")).toBe(1234);
+  expect(exactNumber("1.234", "fraction")).toBe(1.234);
   expect(exactNumber("1,234", "point")).toBe(1234);
   expect(exactNumber("1,234", "comma")).toBe(1.234);
-  const unknown = describeColumns(table(["1,234"]), false, {});
+  const unknown = describeColumns(table(["1,234"]), false, defaultSettings);
   expect(unknown[0]).toMatchObject({ numbers: "ambiguous", type: "text", textCells: 1 });
-  const both = describeColumns(table(["1,5"], ["2.5"], ["1,234"]), false, {});
+  const both = describeColumns(table(["1,5"], ["2.5"], ["1,234"]), false, defaultSettings);
   expect(both[0]).toMatchObject({ numbers: "both", type: "text", textCells: 1 });
 });
 
@@ -93,7 +98,7 @@ it("keeps as text a number with more than 15 digits", () => {
 
 it("converts decimals only where the reading is certain and outside identifiers", () => {
   const rows = table(["Code", "Prix", "Prix 2"], ["1 234", "1 234,50", "1.5"], ["2", "n/c", "7"]);
-  const columns = describeColumns(rows, true, {});
+  const columns = describeColumns(rows, true, defaultSettings);
   const point = convertDecimals(rows, columns, true, "point");
   expect(point.rows.map(({ fields }) => fields)).toEqual([
     ["Code", "Prix", "Prix 2"],
@@ -107,14 +112,20 @@ it("converts decimals only where the reading is certain and outside identifiers"
   const comma = convertDecimals(rows, columns, true, "comma");
   expect(comma.rows[1]?.fields).toEqual(["1 234", "1234,50", "1,5"]);
   const unknown = table(["1,234"]);
-  const kept = convertDecimals(unknown, describeColumns(unknown, false, {}), false, "point");
+  const kept = convertDecimals(
+    unknown,
+    describeColumns(unknown, false, defaultSettings),
+    false,
+    "point",
+  );
   expect(kept.count).toBe(0);
 });
 
 it("leaves a column of versions alone once it is set to text", () => {
   const rows = table(["Version"], ["1.1"], ["1.10"]);
-  const convert = (types: Parameters<typeof describeColumns>[2]) =>
-    convertDecimals(rows, describeColumns(rows, true, types), true, "comma").count;
+  const convert = (types: Settings["types"]) =>
+    convertDecimals(rows, describeColumns(rows, true, { ...defaultSettings, types }), true, "comma")
+      .count;
   expect([convert({}), convert({ 0: "text" })]).toEqual([2, 0]);
 });
 

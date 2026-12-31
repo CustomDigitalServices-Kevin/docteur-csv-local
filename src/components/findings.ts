@@ -22,6 +22,7 @@ export interface Entry {
   headings?: [string, string];
   toggle?: { key: Toggle; label: string };
   decimal?: true;
+  uncertain?: true;
 }
 
 interface Input {
@@ -41,6 +42,11 @@ function eols({ crlf, lf, cr }: EolCount) {
 
 function kinds({ crlf, lf, cr }: EolCount) {
   return [crlf, lf, cr].filter(Boolean).length;
+}
+
+/** LF is what Excel writes inside a cell: any other line break there is rewritten. */
+function hasOneEol({ recordEols, innerEols }: Report) {
+  return kinds(recordEols) < 2 && !innerEols.crlf && !innerEols.cr;
 }
 
 function encodingEntries({ report, t }: Input): (Entry | null)[] {
@@ -94,7 +100,7 @@ function encodingEntries({ report, t }: Input): (Entry | null)[] {
 
 function eolEntry({ report, t }: Input): Entry | null {
   const { recordEols, innerEols, settings, rowCount, joined } = report;
-  if (kinds(recordEols) < 2 && kinds(innerEols) < 2) return null;
+  if (hasOneEol(report)) return null;
   const inner = innerEols.crlf + innerEols.lf + innerEols.cr;
   const examples = [
     {
@@ -222,16 +228,19 @@ function decimalsEntry({ report, t }: Input): Entry | null {
   const { comma, point, ambiguous } = report.numberCells;
   if (!comma && !point && !ambiguous) return null;
   const { count, examples } = report.findings.decimals;
-  const undecided = (comma > 0 && point > 0) || ambiguous > 0;
+  const { decimal, uncertain } = report.settings;
+  const unread = ambiguous > 0 && uncertain === "keep";
+  const chosen = decimal !== "keep" || ambiguous > 0;
   const values = { comma: String(comma), point: String(point), ambiguous: String(ambiguous) };
   const help = [fill(t.findings.decimalsHelp, values)];
   if (ambiguous) help.push(t.findings.ambiguousHelp);
   return {
     id: "decimals",
-    state: report.settings.decimal !== "keep" ? "fixed" : undecided ? "decide" : "off",
+    state: unread ? "decide" : chosen ? "fixed" : comma && point ? "decide" : "off",
     title: t.findings.decimals,
     help,
     decimal: true,
+    ...(ambiguous ? { uncertain: true as const } : {}),
     cells: true,
     ...(count ? { count: fill(t.rx.cells, { n: String(count) }), total: count, examples } : {}),
   };
@@ -261,7 +270,7 @@ export function listEntries(input: Input): Entry[] {
 
 /** Names of the checks that found nothing. */
 export function healthyChecks({ report, t }: Input) {
-  const { findings, encoding, separated, numberCells, recordEols, innerEols } = report;
+  const { findings, encoding, separated, numberCells } = report;
   const checks: [boolean, string][] = [
     [encoding === "utf-8" && !findings.accents.count && !findings.lost.count, t.findings.encoding],
     [!findings.mojibake.count, t.findings.mojibake],
@@ -269,7 +278,7 @@ export function healthyChecks({ report, t }: Input) {
     [!findings.unclosed.count, t.findings.unclosed],
     [!findings.undoubled.count, t.findings.undoubled],
     [!report.short && !report.long, t.findings.irregular],
-    [kinds(recordEols) < 2 && kinds(innerEols) < 2, t.findings.eol],
+    [hasOneEol(report), t.findings.eol],
     [!findings.codes.count, t.findings.codes],
     [!numberCells.comma && !numberCells.point && !numberCells.ambiguous, t.findings.decimals],
   ];

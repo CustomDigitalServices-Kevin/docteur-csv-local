@@ -22,6 +22,12 @@ const units: readonly Unit[] = ["€", "$", "£", "%"];
 const amount =
   /^(\s*(?:([$€£])\s?)?)([+-]?)(\d[\d.,' \u00a0\u202f]*(?<=\d))(-?)((?:\s?([$€£%]))?\s*)$/u;
 
+/** "192.168.100.200" also reads as a number with groups of three digits. */
+function isAddress(text: string) {
+  const parts = text.split(".");
+  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) < 256);
+}
+
 /** Split "1 234,50 €" or "1.234,56-", or null when the text is no amount. */
 export function readAmount(text: string): Amount | null {
   const match = amount.exec(text);
@@ -30,7 +36,7 @@ export function readAmount(text: string): Amount | null {
   const marked = /[.,]\d/.test(digits);
   // "+33" is a phone prefix and "12-" may be a code: these signs need a decimal or a group mark.
   if ((sign === "+" || last) && !marked) return null;
-  if ((sign && last) || (first && second)) return null;
+  if ((sign && last) || (first && second) || isAddress(digits)) return null;
   const unit = units.find((item) => item === (first ?? second)) ?? null;
   return { before, after, negative: sign === "-" || last === "-", digits, unit };
 }
@@ -76,7 +82,7 @@ export function excelReading(text: string) {
     .replace(/^\+/, "")
     .replace(/^(-?)0+(?=\d)/, "$1");
   const long = digits.length >= 12 && !/[.,]/.test(digits);
-  return long || /^\d+e\d+$/i.test(digits)
+  return long || /^\d+e[+-]?\d+$/i.test(digits)
     ? Number(digits)
         .toExponential(2)
         .replace(/e\+?(-?)(\d)$/, "E+$10$2")

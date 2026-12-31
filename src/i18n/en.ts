@@ -97,7 +97,8 @@ export const en: Dictionary<typeof fr> = {
       "Inside a quoted cell, a quote must be written twice. Without the fix, the cell closes at the first quote.",
     undoubledToggle: "Double these quotes",
     eol: "Mixed line endings",
-    eolHelp: "Some programs split a file badly when it mixes several line endings.",
+    eolHelp:
+      "Some programs split a file badly when it mixes several line endings, or when its cells hold a CR.",
     eolRecords: "Between lines",
     eolInner: "Inside cells",
     eolToggle: "Make uniform: CRLF between lines, LF inside cells",
@@ -112,7 +113,13 @@ export const en: Dictionary<typeof fr> = {
     decimalsHelp:
       "Cells with a decimal comma: {comma}. With a decimal point: {point}. Of uncertain reading: {ambiguous}.",
     ambiguousHelp:
-      "“1,234” is 1.234 in French and 1234 in English. The rest of the column or file does not settle it: these cells are not converted.",
+      "“1,234” is 1.234 in French and 1234 in English. The rest of the column does not settle it: these cells stay as text until you choose.",
+    uncertainSelect: "Reading of the uncertain numbers",
+    uncertain: {
+      keep: "Leave as text",
+      thousands: "Thousands: 1,234 is 1234",
+      fraction: "Decimals: 1,234 is 1 and 234 thousandths",
+    },
     decimalsSelect: "How numbers are written in the CSV copy",
     keep: "Leave as is",
     comma: "Decimal comma (Excel in French)",
@@ -159,6 +166,8 @@ export const en: Dictionary<typeof fr> = {
     both: "Numbers with a comma and a point",
     integer: "Whole numbers",
     ambiguous: "Numbers of uncertain reading",
+    thousands: "Numbers with a thousands separator",
+    fraction: "Numbers with three decimals",
     none: "Text",
   },
   reasons: {

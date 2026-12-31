@@ -280,3 +280,23 @@ test("warns about dates and rounded codes, and writes amounts as numbers", async
     1234.5,
   ]);
 });
+
+test("asks how to read uncertain numbers before writing them", async ({ page }) => {
+  await openApp(page);
+  await load(page, "poids.csv", "Produit;Poids;Prix\nA;1.234;12,50\nB;2.500;3,10\n");
+  await expect(page.getByTestId("finding-decimals")).toContainText(fr.rx.decide);
+  const weight = async () => {
+    const { bytes } = await download(page, "xlsx");
+    const sheet = Object.values(read(bytes).Sheets)[0];
+    return utils.sheet_to_json<unknown[]>(sheet ?? {}, { header: 1 })[1]?.[1];
+  };
+  expect(await weight()).toBe("1.234");
+  await page.getByTestId("uncertain").selectOption("thousands");
+  await idle(page);
+  expect(await weight()).toBe(1234);
+  await page.getByTestId("uncertain").selectOption("fraction");
+  await idle(page);
+  expect(await weight()).toBe(1.234);
+  await fits(page);
+  await accessible(page);
+});

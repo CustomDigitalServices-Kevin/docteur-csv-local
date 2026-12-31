@@ -56,6 +56,8 @@ les connexions réseau. Seule la langue de l'interface est mémorisée, dans `lo
   l'aperçu, choisissez son encodage.
 - Les montants coupés par une virgule ne se recollent seuls que s'ils ont deux décimales et si une seule
   répartition des colonnes convient. Sinon, choisissez la colonne.
+- `1,234` ou `1.234` peut valoir 1234 ou 1 et 234 millièmes. Si la colonne ne tranche pas, il reste en
+  texte et l'outil demande comment le lire.
 - Un montant suivi de lettres (`12,50 EUR`) ou entre parenthèses reste en texte.
 - Dans le XLSX, les dates restent en texte. Une colonne de versions (1.1, 1.10) ressemble à des nombres,
   et la conversion des nombres change aussi 1.10 en 1,10 dans le CSV : choisissez Texte. Un nombre de plus
@@ -110,6 +112,8 @@ the interface language is stored, in `localStorage`.
   choose its encoding.
 - Amounts cut by a comma are joined only when they have two decimals and when a single set of columns fits.
   Otherwise, choose the column.
+- `1,234` or `1.234` can be 1234 or 1 and 234 thousandths. When its column does not settle it, it stays as
+  text and the tool asks how to read it.
 - An amount followed by letters (`12.50 EUR`) or between parentheses stays as text.
 - Dates stay as text in the XLSX. A column of versions (1.1, 1.10) looks like numbers, and the conversion
   of numbers also turns 1.10 into 1,10 in the CSV: choose Text. A number of more than 15 digits stays as text.

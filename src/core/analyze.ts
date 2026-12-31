@@ -118,15 +118,16 @@ function normalizeBreaks(rows: Row[]) {
   );
 }
 
-function inspectCells(rows: Row[], start: number, columns: Column[]) {
+function inspectCells(rows: Row[], top: number, header: boolean, columns: Column[]) {
   const codes = none();
   const rounded = none();
   const numberCells = { comma: 0, point: 0, ambiguous: 0 };
-  for (const { line, fields } of rows.slice(start)) {
+  for (const [row, { line, fields }] of rows.slice(top).entries()) {
+    const isData = !header || row > 0;
     for (const [index, text] of fields.entries()) {
       if (!text) continue;
       const reading = readNumber(text);
-      if (reading && reading !== "integer" && !columns[index]?.identifier) {
+      if (isData && reading && reading !== "integer" && !columns[index]?.identifier) {
         // The rest of the column, or of the file, can settle a cell such as "1,234".
         const format = columns[index]?.numbers;
         const settled = format === "comma" || format === "point" ? format : "ambiguous";
@@ -175,26 +176,26 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
   const records = settings.removeTop ? used.records.slice(above) : used.records;
   const top = settings.removeTop ? 0 : above;
   if (!records.some(({ fields }) => fields.some(Boolean))) throw new DoctorError("empty");
-  const cut = separator === "," ? cutColumns(records.slice(top), usualWidth(records, top)) : [];
+  const cut = cutColumns(separator === "," ? records.slice(top) : [], usualWidth(records, top));
   const layout = { top, cut };
   const { rows: repairedRows, width, irregular } = repairRows(records, separator, settings, layout);
   const source = settings.lineEndings ? normalizeBreaks(repairedRows) : repairedRows;
   const header = settings.header ?? guessHeader(source.slice(top));
-  const columns = describeColumns(source, header, settings.types, top);
+  const columns = describeColumns(source, header, settings, top);
   const converted =
     settings.decimal === "keep"
       ? null
       : convertDecimals(source, columns, header, settings.decimal, top);
-  const cells = inspectCells(source, top + Number(header), columns);
+  const cells = inspectCells(source, top, header, columns);
   return {
     text,
     separator,
-    separated: width > 1 || text.includes(separator),
+    separated: width > 1,
     sepLine: marker?.separator ?? null,
     records,
     width,
     top,
-    cut,
+    cut: cut.columns,
     header,
     columns,
     irregular,

@@ -24,6 +24,22 @@ function DecimalChoice({ doctor }: { doctor: Doctor }) {
   );
 }
 
+function UncertainChoice({ doctor }: { doctor: Doctor }) {
+  const { t } = useLocale();
+  const choices: Settings["uncertain"][] = ["keep", "thousands", "fraction"];
+  return (
+    <Choice
+      label={t.findings.uncertainSelect}
+      testId="uncertain"
+      value={doctor.settings.uncertain}
+      options={choices.map((value) => ({ value, label: t.findings.uncertain[value] }))}
+      onChange={(uncertain) => {
+        doctor.change({ uncertain });
+      }}
+    />
+  );
+}
+
 function Item({ entry, doctor }: { entry: Entry; doctor: Doctor }) {
   const { t } = useLocale();
   const { id, state, title, help, count, examples = [], total = 0, toggle } = entry;
@@ -55,6 +71,7 @@ function Item({ entry, doctor }: { entry: Entry; doctor: Doctor }) {
           {toggle.label}
         </label>
       )}
+      {entry.uncertain && <UncertainChoice doctor={doctor} />}
       {entry.decimal && <DecimalChoice doctor={doctor} />}
     </li>
   );

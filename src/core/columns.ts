@@ -1,6 +1,14 @@
 import { looksLikeDate } from "./dates";
 import { limits } from "./limits";
-import type { Column, Decimal, IdentifierReason, NumberFormat, Row, Settings } from "./model";
+import type {
+  Column,
+  Decimal,
+  IdentifierReason,
+  NumberFormat,
+  Row,
+  Settings,
+  Uncertain,
+} from "./model";
 import { canonical, readAmount, readNumber, significantDigits } from "./numbers";
 
 const keywords = new Set(
@@ -14,17 +22,17 @@ export function damageReason(value: string): IdentifierReason | null {
   // Excel ignores the spaces around a number.
   const text = value.trim();
   // "01.11" or "00,5" is a code too: no number is written with a useless leading zero.
-  if (/^-?0\d+(?:[.,]\d+)?$/.test(text)) return "leadingZero";
+  if (/^[+-]?0\d+(?:[.,]\d+)?(?:\s?[€$£%])?$/.test(text)) return "leadingZero";
   if (/^\+\d+$/.test(text)) return "plusDigits";
   if (/^\d{12,}$/.test(text)) return "longDigits";
-  if (/^\d+e\d+$/i.test(text)) return "exponent";
+  if (/^\d+e[+-]?\d+$/i.test(text)) return "exponent";
   if (looksLikeDate(text)) return "date";
   return null;
 }
 
 /** "3,60052E+12": Excel already rounded this code before the file was saved. */
 export function isRounded(text: string) {
-  return /^\d(?:[.,]\d+)?E\+\d\d$/.test(text);
+  return /^\d(?:[.,]\d+)?e\+\d\d$/i.test(text);
 }
 
 function namesCode(name: string) {
@@ -57,7 +65,7 @@ function tally(rows: Row[], width: number) {
       const column = columns[c];
       if (!text || !column) continue;
       column.filled++;
-      const reason = damageReason(text) ?? (isRounded(text) ? "rounded" : null);
+      const reason = isRounded(text) ? "rounded" : damageReason(text);
       if (reason) column.reasons.add(reason);
       const reading = readNumber(text);
       if (reading) column[reading]++;
@@ -66,11 +74,12 @@ function tally(rows: Row[], width: number) {
   return columns;
 }
 
-function formatOf({ comma, point, integer, ambiguous }: Tally, fileWide: Decimal | null) {
+/** Another column proves nothing: "1.234" can be a weight next to a price such as "12,50". */
+function formatOf({ comma, point, integer, ambiguous }: Tally, uncertain: Uncertain) {
   if (comma && point) return "both";
   if (comma) return "comma";
   if (point) return "point";
-  if (ambiguous) return fileWide ?? "ambiguous";
+  if (ambiguous) return uncertain === "keep" ? "ambiguous" : uncertain;
   return integer ? "integer" : "none";
 }
 
@@ -80,7 +89,10 @@ export function resolve(text: string, format: NumberFormat) {
   if (reading === null) return null;
   if (reading === "integer") return canonical(text, "comma");
   if (reading !== "ambiguous") return canonical(text, reading);
-  return format === "comma" || format === "point" ? canonical(text, format) : null;
+  if (format === "comma" || format === "point") return canonical(text, format);
+  if (format !== "thousands" && format !== "fraction") return null;
+  // The text holds one mark, a comma or a point. Its role was chosen by the user.
+  return canonical(text, text.includes(",") === (format === "fraction") ? "comma" : "point");
 }
 
 /** The number to write in the workbook, or null when the cell must stay text. */
@@ -91,33 +103,38 @@ export function exactNumber(text: string, format: NumberFormat) {
   return Number.isFinite(value) ? value : null;
 }
 
-const isYear = (text = "") => /^(?:19|20)\d\d$/.test(text);
+/** "2024" or "janv-24": the heading of a period, or a plain value. */
+const isPeriod = (text = "") => /^(?:19|20)\d\d$/.test(text) || looksLikeDate(text);
 
-/** A heading holds text, or years above other values. The user can override this guess. */
+/** A heading holds text, or periods above other values. The user can override this guess. */
 export function guessHeader(rows: Row[]) {
   const first = rows[0]?.fields ?? [];
   const below = rows.slice(1, 50);
   const isValue = (text: string, c: number) => {
-    if (isYear(text)) return below.some(({ fields }) => isYear(fields[c]));
+    if (isPeriod(text)) {
+      return below.every(({ fields }) => !fields[c] || isPeriod(fields[c]));
+    }
     return readNumber(text) !== null || damageReason(text) !== null;
   };
-  return rows.length > 1 && first.some((text) => text && !isYear(text)) && !first.some(isValue);
+  return rows.length > 1 && first.some((text) => text && !isPeriod(text)) && !first.some(isValue);
 }
 
 /** `top` counts the rows above the table: they are left out of the description. */
-export function describeColumns(rows: Row[], header: boolean, types: Settings["types"], top = 0) {
+export function describeColumns(
+  rows: Row[],
+  header: boolean,
+  { types, uncertain }: Pick<Settings, "types" | "uncertain">,
+  top = 0,
+) {
   const data = rows.slice(top + Number(header));
   const width = rows.reduce((most, { fields }) => Math.max(most, fields.length), 0);
   const tallies = tally(data, width);
-  const commas = tallies.some(({ comma }) => comma > 0);
-  const points = tallies.some(({ point }) => point > 0);
-  const fileWide = commas === points ? null : commas ? "comma" : "point";
   const columns = tallies.map((entry, index): Column => {
     const name = (header && rows[top]?.fields[index]) || "";
     const reasons = Array.from(entry.reasons);
     if (entry.integer && namesCode(name)) reasons.push("header");
     const identifier = types[index] ? types[index] === "text" : reasons.length > 0;
-    const numbers = formatOf(entry, fileWide);
+    const numbers = formatOf(entry, uncertain);
     return { name, reasons, numbers, identifier, type: "text", textCells: 0 };
   });
   for (const { fields } of data) {

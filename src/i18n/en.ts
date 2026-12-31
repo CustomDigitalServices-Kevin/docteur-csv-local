@@ -80,6 +80,8 @@ export const en: Dictionary<typeof fr> = {
     wrapped: "Whole lines between quotes",
     wrappedHelp:
       "Each line is written as a single cell, so everything opens in the first column. The quotes around the line are removed.",
+    wrappedAsk:
+      "These quotes surround either a whole line of the table or a value such as “Smith,John”. If they are whole lines, open them.",
     wrappedToggle: "Open these lines",
     above: "Text above the table",
     aboveHelp:

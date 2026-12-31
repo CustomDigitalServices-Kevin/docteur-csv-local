@@ -55,7 +55,8 @@ export interface Settings {
   mojibake: boolean;
   sepLine: boolean;
   /** Open the lines written as one quoted cell. */
-  wrapped: boolean;
+  /** Null: open the quoted lines only when the file leaves no doubt. */
+  wrapped: boolean | null;
   /** Drop the lines written above the table. */
   removeTop: boolean;
   unclosed: boolean;
@@ -79,7 +80,7 @@ export const defaultSettings: Settings = {
   header: null,
   mojibake: false,
   sepLine: true,
-  wrapped: true,
+  wrapped: null,
   removeTop: false,
   unclosed: true,
   undoubled: true,

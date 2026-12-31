@@ -64,7 +64,7 @@ function Item({ entry, doctor }: { entry: Entry; doctor: Doctor }) {
           <input
             type="checkbox"
             data-testid={"fix-" + id}
-            checked={doctor.settings[toggle.key]}
+            checked={doctor.settings[toggle.key] ?? toggle.preset ?? false}
             onChange={(event) => {
               doctor.change({ [toggle.key]: event.target.checked });
             }}

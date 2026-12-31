@@ -6,9 +6,6 @@ const breaks = /(\r\n|\r|\n)/;
 /** Lines that may come before the damaged ones: `sep=`, a title, a heading written correctly. */
 const maxAbove = 20;
 
-/** A cell of digits other than a year: "12 rue X,75001,Paris" is an address, not a heading. */
-const bareNumber = /(?:^|[;,\t|])\s*(?!(?:19|20)\d\d\s*(?:$|[;,\t|]))\d+(?:\.\d+)?\s*(?:$|[;,\t|])/;
-
 /** The content of a line written as one quoted cell, or null. */
 function unwrap(line: string) {
   if (!line.startsWith('"')) return null;
@@ -21,7 +18,7 @@ function unwrap(line: string) {
 }
 
 /** The heading names enough columns, and nearly every line has the same number of cells. */
-function isTable(lines: string[], separator: Separator, minimum: number) {
+function isTable(lines: string[], separator: Separator, minimum = 2) {
   const heading = lines[0] ?? "";
   if (!heading.includes(separator)) return false;
   // "Address (street, city)" is the name of one column: this comma belongs to the text.
@@ -34,32 +31,55 @@ function isTable(lines: string[], separator: Separator, minimum: number) {
   return rows.filter((fields) => fields.length === width).length >= rows.length * 0.9;
 }
 
-const isAnyTable = (lines: string[], minimum = 2) =>
-  separators.some((separator) => isTable(lines, separator, separator === "," ? minimum : 2));
+const isAnyTable = (lines: string[]) => separators.some((separator) => isTable(lines, separator));
+
+/** A title such as "Export du 12/03/2025": at most one cell is filled. */
+const isTitle = (line: string) =>
+  line.split(/[;\t|]|,(?! )/).filter((text) => text.trim()).length < 2;
+
+/** How the lines read once opened, from their heading: a table for sure, perhaps, or not at all. */
+function judge(lines: string[], first: number): "sure" | "perhaps" | "no" {
+  // A correct heading just above the damaged lines.
+  if (first > 0 && isAnyTable(lines.slice(first - 1))) return "sure";
+  let start = first;
+  while (start < Math.min(lines.length, first + maxAbove) && isTitle(lines[start] ?? "")) start++;
+  const table = lines.slice(start);
+  if (!isAnyTable(table)) return "no";
+  if (lines.slice(0, start).every((line) => /^sep=/i.test(line))) return "sure";
+  // Below another line, "Dupont,Jean" or "red;blue" can also be the values of a single column.
+  const isWide = separators.some((mark) => mark !== "," && isTable(table, mark, 3));
+  return isWide ? "sure" : "perhaps";
+}
+
+export interface Unwrapped {
+  text: string;
+  /** False when the lines may also be the values of a single column: the user decides. */
+  sure: boolean;
+}
 
 /**
  * Some programs put a whole line between quotes: "Nom;Ville" then reads as one cell. Returns the
  * text with these lines opened, or the same text when the file is not damaged that way.
  */
-export function unwrapLines(text: string) {
+export function unwrapLines(text: string): Unwrapped {
+  const same = { text, sure: false };
   const parts = text.split(breaks);
   const opened = parts.map((part, index) => (index % 2 ? null : unwrap(part)));
   const lines = parts.flatMap((part, index) =>
     index % 2 === 0 && part ? [{ part, content: opened[index] ?? null }] : [],
   );
   const first = lines.findIndex(({ content }) => content !== null);
-  if (first < 0 || first > maxAbove) return text;
+  if (first < 0 || first > maxAbove) return same;
   // "a;b"; is a correct line below Nom;Ville: its first cell holds a semicolon.
   const original = lines.map(({ part }) => part);
   for (let start = 0; start <= first; start++) {
-    if (isAnyTable(original.slice(start))) return text;
+    if (isAnyTable(original.slice(start))) return same;
   }
-  // The heading is the correct line just above the damaged ones, or the first of them.
-  const read = lines.map((line) => line.content ?? line.part);
-  const belowHeading = first > 0 && isAnyTable(read.slice(first - 1));
-  // "Dupont,Jean" below Contact is a name: two columns are not enough when a line comes above.
-  const isMarked = first === 0 || /^"?sep=/i.test(lines[0]?.part ?? "");
-  const isHeading = isMarked || !bareNumber.test(read[first] ?? "");
-  if (!belowHeading && !(isHeading && isAnyTable(read.slice(first), isMarked ? 2 : 3))) return text;
-  return parts.map((part, index) => opened[index] ?? part).join("");
+  const verdict = judge(
+    lines.map(({ part, content }) => content ?? part),
+    first,
+  );
+  if (verdict === "no") return same;
+  const joined = parts.map((part, index) => opened[index] ?? part).join("");
+  return { text: joined, sure: verdict === "sure" };
 }

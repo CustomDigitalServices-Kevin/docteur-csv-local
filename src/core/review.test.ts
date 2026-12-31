@@ -32,7 +32,14 @@ it("asks how to read 1.234 even when another column has a decimal comma", () => 
 it("opens quoted lines below sep= or a title", () => {
   const lines = '"Nom;Ville"\n"A;Lyon"\n"B;Nice"\n';
   expect(fields("sep=;\n" + lines)[0]).toEqual(["Nom", "Ville"]);
-  expect(fields("Export du 12/03\n" + lines)).toContainEqual(["A", "Lyon"]);
+  const below = "Export du 12/03\n" + lines;
+  expect(examine(below)).toMatchObject({ unwraps: false, findings: { wrapped: { count: 3 } } });
+  expect(fields(below, { wrapped: true })).toContainEqual(["A", "Lyon"]);
+  const wide = '"Nom;Ville;Prix"\n"A;Lyon;12,50"\n"B;Nice;3,10"\n';
+  for (const title of ["Export du 12/03\n", '"Export du 12/03"\n']) {
+    expect(fields(title + wide)[1]).toEqual(["Nom", "Ville", "Prix"]);
+  }
+  expect(fields('Planning\n"Agent;1;2;3"\n"Paul;8;7;8"\n')[2]).toEqual(["Paul", "8", "7", "8"]);
 });
 
 it("leaves a correct table alone when only its last lines are quoted", () => {
@@ -93,7 +100,7 @@ it("finds the heading of two columns below a title", () => {
 it("leaves one column of names whole below its heading", () => {
   const text = 'Contact\n"Dupont,Jean"\n"Martin,Luc"\n"Durand,Anne"\n';
   expect(fields(text, { separator: ";" })[1]).toEqual(["Dupont,Jean"]);
-  expect(examine(text).findings.wrapped.count).toBe(0);
+  expect(examine(text).unwraps).toBe(false);
 });
 
 it("reports two lines joined by an open quote and a later inch mark", () => {
@@ -131,5 +138,13 @@ it("opens quoted lines mixed with correct ones, but not a column of addresses", 
   const mixed = 'Nom;Ville;Prix\n"A;Lyon;12,50"\nB;Nice;10\n"C;Metz;3,10"\nD;Brest;4\n';
   expect(fields(mixed)[1]).toEqual(["A", "Lyon", "12,50"]);
   const column = 'Adresse\n"12 rue X,75001,Paris"\n"3 rue Y,69001,Lyon"\n"8 rue Z,06000,Nice"\n';
-  expect(examine(column).findings.wrapped.count).toBe(0);
+  expect(examine(column).unwraps).toBe(false);
+  expect(fields(column, { wrapped: true })[1]).toEqual(["12 rue X", "75001", "Paris"]);
+});
+
+it("reads amounts below a heading that also names a code", () => {
+  for (const name of ["Prix de référence", "CA mobile", "Montant code promo", "Reference price"]) {
+    const { columns } = examine(`Nom;${name}\nA;12,50\nB;8\n`);
+    expect([name, columns[1]?.type]).toEqual([name, "number"]);
+  }
 });

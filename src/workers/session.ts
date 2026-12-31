@@ -60,12 +60,14 @@ function countUndecided({ irregular, records, rows, width }: Analysis, settings:
 function report(size: number, decoded: Decoded, analysis: Analysis, settings: Settings): Report {
   const { separator, separated, sepLine, width, top, cut, header, findings, columns } = analysis;
   const { recordEols, innerEols, numberCells, irregular, records, rows, text } = analysis;
+  const { unwraps } = analysis;
   const first = records.find(({ fields }) => fields.length === width) ?? records[0];
   const formulas = protectedCells(rows);
   const short = irregular.filter(({ kind }) => kind === "short").length;
   return {
     settings,
     size,
+    unwraps,
     encoding: decoded.encoding,
     bom: decoded.bom,
     fallback: decoded.fallback,

@@ -325,3 +325,16 @@ test("reports lines swallowed by a quote", async ({ page }) => {
   await fits(page);
   await accessible(page);
 });
+
+test("asks before opening quoted lines that may be plain values", async ({ page }) => {
+  await openApp(page);
+  await load(page, "contacts.csv", 'Contact\n"Dupont,Jean"\n"Martin,Luc"\n"Durand,Anne"\n');
+  await expect(page.getByTestId("finding-wrapped")).toContainText(fr.rx.decide);
+  await expect(page.getByTestId("fix-wrapped")).not.toBeChecked();
+  await expect(page.getByTestId("preview")).toContainText("Dupont,Jean");
+  await page.getByTestId("fix-wrapped").check();
+  await idle(page);
+  await expect(page.getByTestId("finding-wrapped")).toContainText(fr.rx.fixed);
+  await expect(page.getByTestId("preview")).not.toContainText("Dupont,Jean");
+  await accessible(page);
+});

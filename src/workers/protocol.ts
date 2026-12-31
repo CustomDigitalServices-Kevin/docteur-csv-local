@@ -63,6 +63,7 @@ export interface Report extends Pick<
   | "numberCells"
 > {
   settings: Settings;
+  unwraps: boolean;
   size: number;
   encoding: Encoding;
   bom: boolean;

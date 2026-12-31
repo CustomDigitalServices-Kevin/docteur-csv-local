@@ -20,7 +20,7 @@ export interface Entry {
   cells?: true;
   examples?: ShownExample[];
   headings?: [string, string];
-  toggle?: { key: Toggle; label: string };
+  toggle?: { key: Toggle; label: string; preset?: boolean };
   decimal?: true;
   uncertain?: true;
 }
@@ -204,18 +204,19 @@ function mergedEntry({ report, t }: Input): Entry | null {
 function layoutEntries({ report, t }: Input): (Entry | null)[] {
   const { findings, settings } = report;
   const { wrapped, above } = findings;
+  const isOpened = settings.wrapped ?? report.unwraps;
   const count = (n: number) => fill(t.rx.count, { n: String(n) });
   return [
     wrapped.count
       ? {
           id: "wrapped",
-          state: settings.wrapped ? "fixed" : "off",
+          state: isOpened ? "fixed" : settings.wrapped === null ? "decide" : "off",
           title: t.findings.wrapped,
-          help: [t.findings.wrappedHelp],
+          help: [report.unwraps ? t.findings.wrappedHelp : t.findings.wrappedAsk],
           count: count(wrapped.count),
           total: wrapped.count,
           examples: wrapped.examples,
-          toggle: { key: "wrapped", label: t.findings.wrappedToggle },
+          toggle: { key: "wrapped", label: t.findings.wrappedToggle, preset: report.unwraps },
         }
       : null,
     above.count

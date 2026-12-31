@@ -79,6 +79,8 @@ export const fr = {
     wrapped: "Lignes entières entre guillemets",
     wrappedHelp:
       "Chaque ligne est écrite comme une seule cellule : tout s'ouvre dans la première colonne. Les guillemets qui entourent la ligne sont retirés.",
+    wrappedAsk:
+      "Ces guillemets entourent soit une ligne entière du tableau, soit une valeur comme « Dupont,Jean ». S'il s'agit de lignes entières, ouvrez-les.",
     wrappedToggle: "Ouvrir ces lignes",
     above: "Texte au-dessus du tableau",
     aboveHelp:

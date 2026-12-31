@@ -16,7 +16,7 @@ distribué sous [licence MIT](LICENSE).
 | Accents encodés deux fois | Propose la réparation avec un aperçu, ne l'applique jamais seul                                        |
 | Séparateur, ligne `sep=`  | Trouve `;` `,` tabulation ou barre verticale, vous pouvez en changer                                   |
 | Guillemets                | Referme ceux qui restent ouverts, double ceux qui ne le sont pas                                       |
-| Lignes entre guillemets   | Ouvre les lignes écrites comme une seule cellule                                                       |
+| Lignes entre guillemets   | Ouvre les lignes écrites comme une seule cellule, ou le propose en cas de doute                        |
 | Décimales non protégées   | Recolle `12,50` coupé en deux dans un CSV à virgules, si une seule lecture est possible                |
 | Texte avant le tableau    | Trouve les titres de colonnes sous un « Export du… », retire ce texte sur demande                      |
 | Lignes irrégulières       | Complète, recolle ou regroupe. Une case n'est supprimée que si vous le demandez                        |

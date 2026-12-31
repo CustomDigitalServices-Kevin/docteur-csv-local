@@ -62,6 +62,8 @@ export interface Analysis {
   separator: Separator;
   /** False when the file holds a single column. */
   separated: boolean;
+  /** The lines between quotes are opened unless the user refuses. */
+  unwraps: boolean;
   sepLine: Separator | null;
   records: Record[];
   width: number;
@@ -118,7 +120,9 @@ function eolCounts(text: string, records: Record[]) {
 function mergedLines(records: Record[], separator: Separator, width: number): Finding {
   const finding = none();
   if (width < 2) return finding;
-  const mark = separator === "," ? /,(?! )/ : separator;
+  // Some programs write a space after each comma: these commas then separate the cells.
+  const isSpaced = records[0]?.fields.slice(1).every((text) => text.startsWith(" "));
+  const mark = separator === "," && !isSpaced ? /,(?! )/ : separator;
   for (const { line, fields } of records) {
     for (const text of fields) {
       if (!/[\r\n]/.test(text) || text.split(mark).length < width) continue;
@@ -188,7 +192,7 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
   // A signature read with the wrong encoding comes back as U+FEFF at the start.
   const written = (settings.mojibake ? repaired : decoded.text).replace(/^\ufeff+/, "");
   const opened = unwrapLines(written);
-  const text = settings.wrapped ? opened : written;
+  const text = (settings.wrapped ?? opened.sure) ? opened.text : written;
   const marker = separatorLine(text);
   const start = marker && settings.sepLine ? marker.length : 0;
   const guess = marker?.separator ?? guessSeparator(text.slice(start, start + 65536));
@@ -223,6 +227,7 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
     irregular,
     source,
     rows: converted?.rows ?? source,
+    unwraps: opened.sure,
     findings: {
       accents: accentLines(text, decoded),
       mojibake,
@@ -232,7 +237,7 @@ export function analyze(decoded: Decoded, settings: Settings): Analysis {
       codes: cells.codes,
       rounded: cells.rounded,
       merged: mergedLines(records, separator, width),
-      wrapped: changedLines(written, opened),
+      wrapped: changedLines(written, opened.text),
       above: aboveLines(text, used.records.slice(0, above)),
       decimals: { count: converted?.count ?? 0, examples: converted?.examples ?? [] },
     },

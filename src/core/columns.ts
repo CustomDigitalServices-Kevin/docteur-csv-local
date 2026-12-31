@@ -17,6 +17,13 @@ const keywords = new Set(
   ),
 );
 
+/** "Prix de référence" or "Mobile revenue" holds amounts, although it also names a code. */
+const amounts = new Set(
+  "prix montant montants cout couts tarif total totaux ca chiffre remise solde stock quantite qte marge tva ht ttc duree nb nombre price amount cost revenue sales discount balance quantity qty margin tax rate count".split(
+    " ",
+  ),
+);
+
 /** Codes that Excel alters when it opens a CSV, see docs/sources.md. */
 export function damageReason(value: string): IdentifierReason | null {
   // Excel ignores the spaces around a number.
@@ -38,7 +45,8 @@ export function isRounded(text: string) {
 function namesCode(name: string) {
   const plain = name.normalize("NFD").replace(/\p{M}/gu, "");
   const words = plain.replace(/([a-z\d])([A-Z])/g, "$1 $2").toLowerCase();
-  return words.split(/[^a-z\d]+/).some((word) => keywords.has(word));
+  const list = words.split(/[^a-z\d]+/);
+  return list.some((word) => keywords.has(word)) && !list.some((word) => amounts.has(word));
 }
 
 interface Tally {
@@ -47,6 +55,8 @@ interface Tally {
   point: number;
   integer: number;
   ambiguous: number;
+  /** Cells with a decimal comma: "903.904.795" also reads as a French number, without one. */
+  decimal: number;
   /** Cells such as "-" or "N/A", which stand for a missing number. */
   missing: number;
   reasons: Set<IdentifierReason>;
@@ -64,6 +74,7 @@ function tally(rows: Row[], width: number) {
     point: 0,
     integer: 0,
     ambiguous: 0,
+    decimal: 0,
     missing: 0,
     reasons: new Set(),
   }));
@@ -78,6 +89,7 @@ function tally(rows: Row[], width: number) {
       const reading = readNumber(text);
       if (reading) column[reading]++;
       else if (isMissing(text)) column.missing++;
+      if (reading === "comma" && text.includes(",")) column.decimal++;
     }
   }
   return columns;
@@ -142,9 +154,10 @@ export function describeColumns(
   const columns = tallies.map((entry, index): Column => {
     const name = (header && rows[top]?.fields[index]) || "";
     const reasons = Array.from(entry.reasons);
-    // "12.10" below SKU is a code as much as "1210" is.
-    const hasNumbers = entry.integer + entry.comma + entry.point + entry.ambiguous > 0;
-    if (hasNumbers && namesCode(name)) reasons.push("header");
+    // "12.10" below SKU is a code as much as "1210" is. A decimal comma tells an amount.
+    const { integer, comma, point, ambiguous, decimal } = entry;
+    const hasCodes = integer > 0 || (comma + point + ambiguous > 0 && !decimal);
+    if (hasCodes && namesCode(name)) reasons.push("header");
     const identifier = types[index] ? types[index] === "text" : reasons.length > 0;
     const numbers = formatOf(entry, uncertain);
     return { name, reasons, numbers, identifier, type: "text", textCells: 0 };
